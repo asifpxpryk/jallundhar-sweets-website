@@ -1,5 +1,6 @@
 // @ts-nocheck: resolved by wrangler when it bundles .open-next/worker.js
 import openNext from "./.open-next/worker.js";
+import { isJunkPath } from "./lib/junkPath.ts";
 
 export { DOQueueHandler } from "./.open-next/worker.js";
 
@@ -14,6 +15,8 @@ export { DOQueueHandler } from "./.open-next/worker.js";
  * 2. The OpenNext page cache in R2 (global), read the same way OpenNext's cache interception reads it:
  *    the entry is skipped if one of its tags was revalidated after it was written (POS refresh, admin
  *    edit) or if it is older than its revalidate time, and Next then renders it as before.
+ *
+ * Also answered here: paths only scanners ask for, and products that don't exist (see missingProduct).
  *
  * Anything else (API routes, account/admin, server actions, cookies-dependent pages, redirects, misses)
  * goes to the Next server unchanged.
@@ -201,7 +204,56 @@ async function fromR2(env, url, rsc, allowStale = false, allowRoute = false) {
       "x-opennext-cache": stale ? "STALE" : "HIT",
     },
   });
-  return { response, stale };
+  // A stored "not found" page (Next keeps it with status 404, or 200 when it was streamed).
+  const missing = response.status === 404 || (!isRoute && !rsc && body.includes('data-dgst="NEXT_NOT_FOUND"'));
+  return { response, stale, missing };
+}
+
+const LINKS_URL = "https://www.jallundharmain.com/api/product-links";
+
+/**
+ * True when /product/<segment> certainly opens nothing, so Next need not be started to say 404.
+ * Decided only from a list of links that is still current: no list, an outdated list (menu changed
+ * since) or any error means "not sure", and Next answers as before while the list is rebuilt.
+ */
+async function missingProduct(env, ctx, url) {
+  const match = /^\/product\/([^/]+)$/.exec(url.pathname);
+  if (!match) return false;
+  try {
+    const segment = decodeURIComponent(match[1]);
+    const found = await fromR2(env, new URL(LINKS_URL), false, true, true);
+    if (!found || found.stale) {
+      // Once a minute per data centre, so a burst of visits doesn't start several rebuilds.
+      const guard = new Request("https://edge-cache.internal/product-links-rebuild");
+      if (!(await caches.default.match(guard))) {
+        await caches.default.put(guard, new Response("1", { headers: { "cache-control": "public, max-age=60" } }));
+        ctx.waitUntil(
+          openNext
+            .fetch(new Request(LINKS_URL), env, ctx)
+            .then((r) => r.arrayBuffer())
+            .catch(() => undefined)
+        );
+      }
+      return false;
+    }
+    if (found.response.status !== 200) return false;
+    const links = await found.response.json();
+    // Far fewer than the shop has means the list itself is wrong.
+    if (!Array.isArray(links) || links.length < 3000) return false;
+    return !links.includes(segment) && !links.includes(match[1]);
+  } catch {
+    return false;
+  }
+}
+
+/** The site's own "not found" page as built, or null. */
+async function notFoundPage(env) {
+  const found = await fromR2(env, new URL("https://www.jallundharmain.com/_not-found"), false, true).catch(() => null);
+  if (!found) return null;
+  return new Response(found.response.body, {
+    status: 404,
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-edge-cache": "NOT-FOUND" },
+  });
 }
 
 function edgeTtl(response) {
@@ -242,6 +294,9 @@ export default {
     if (url.pathname.startsWith(PHOTO_PATH) && (request.method === "GET" || request.method === "HEAD")) {
       return servePhoto(request, env, ctx, url);
     }
+    if ((request.method === "GET" || request.method === "HEAD") && isJunkPath(url.pathname)) {
+      return new Response("Not found", { status: 404, headers: { "cache-control": "public, max-age=300" } });
+    }
     return withR2Photos(await handlePage(request, env, ctx, url));
   },
 };
@@ -249,6 +304,16 @@ export default {
 async function handlePage(request, env, ctx, url) {
   {
     const rsc = request.headers.get("rsc") === "1";
+    const plainPage =
+      request.method === "GET" &&
+      !rsc &&
+      !request.headers.has("next-action") &&
+      !/__prerender_bypass|__next_preview_data/.test(request.headers.get("cookie") || "");
+    // Old ids never reach the fast path below; the list holds every id that still redirects.
+    if (plainPage && LEGACY_PRODUCT.test(url.pathname) && (await missingProduct(env, ctx, url))) {
+      const page = await notFoundPage(env);
+      if (page) return page;
+    }
     if (
       request.method !== "GET" ||
       (SKIP.test(url.pathname) && !STALE_OK.test(url.pathname)) ||
@@ -275,6 +340,7 @@ async function handlePage(request, env, ctx, url) {
     let response = null;
     let source = "next";
     let stale = false;
+    let missing = false;
     try {
       // Pages too: a POS refresh drops every product page at once, and rebuilding one takes 6-8 s, so
       // the last copy is shown while the fresh one is built.
@@ -282,10 +348,16 @@ async function handlePage(request, env, ctx, url) {
       if (found) {
         response = found.response;
         stale = found.stale;
+        missing = found.missing;
         source = stale ? "r2-stale" : "r2";
       }
     } catch {
       response = null;
+    }
+    // Not built, or an outdated "not found": don't start Next for a product that isn't in the shop.
+    if (!rsc && (!response || (stale && missing)) && (await missingProduct(env, ctx, url))) {
+      const page = await notFoundPage(env);
+      if (page) return page;
     }
     if (stale) {
       // Build the fresh copy in the background (Next writes it to R2); this copy is kept briefly so
