@@ -4,11 +4,15 @@ import { trackInitiateCheckout, trackPurchase } from "@/lib/metaPixel";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "./CartContext";
 import { DELIVERY_NOTE, MIN_ORDER_TOTAL } from "@/lib/site";
-import { ONE_KG_STEPS, lineAmountLabel, weightLabel } from "@/lib/sweetWeight";
+import { ONE_KG_STEPS, lineAmountLabel } from "@/lib/sweetWeight";
 import type { CartChange } from "@/lib/orderPricing";
 import type { CartLine, PaymentMethod } from "@/lib/types";
 import { loadProfile, saveLocalOrder, saveProfile } from "@/lib/customerStore";
-import { orderTrackingPath, orderTrackingUrl, parseOrderNumber } from "@/lib/orderTracking";
+import { orderTrackingPath, parseOrderNumber } from "@/lib/orderTracking";
+import { orderWhatsappUrl } from "@/lib/orderWhatsapp";
+
+/** A save slower than this is given up on; the customer then sends the order on WhatsApp. */
+const SAVE_TIMEOUT_MS = 25_000;
 
 type Step = "cart" | "checkout" | "success";
 
@@ -30,6 +34,9 @@ export default function CartDrawer() {
   const [error, setError] = useState<string | null>(null);
   const [orderRef, setOrderRef] = useState<string | null>(null);
   const [orderNumber, setOrderNumber] = useState<number | null>(null);
+  const [whatsappUrl, setWhatsappUrl] = useState("");
+  /** False when the shop's server did not confirm the order, so WhatsApp is the only copy. */
+  const [orderSaved, setOrderSaved] = useState(true);
 
   const [form, setForm] = useState({
     customer_name: "",
@@ -125,35 +132,6 @@ export default function CartDrawer() {
     }
   }
 
-  const WHATSAPP_NUMBER = "923001538440";
-
-  function buildWhatsappMessage(orderRef: string, savedNumber: number | null) {
-    const itemsList = lines
-      .map((l) => {
-        const amount = l.weighed ? weightLabel(l.quantity) : `x${l.quantity}`;
-        return `• ${l.name} ${amount} — Rs. ${(l.price * l.quantity).toLocaleString()}`;
-      })
-      .join("\n");
-
-    return [
-      `🛍️ *New Order ${orderRef}*`,
-      form.customer_name.trim() ? `👤 Name: ${form.customer_name.trim()}` : null,
-      `📞 Number: ${form.phone.trim()}`,
-      `📍 Address: ${form.address.trim()}`,
-      form.location.trim() ? `📌 Location: ${form.location.trim()}` : null,
-      "",
-      "*Items:*",
-      itemsList,
-      "",
-      `*Subtotal: Rs. ${subtotal.toLocaleString()}*`,
-      "Delivery: Rahim Yar Khan. Charge confirmed on this chat.",
-      form.notes.trim() ? `\n📝 Notes: ${form.notes.trim()}` : null,
-      savedNumber ? `\nTrack: ${orderTrackingUrl(savedNumber)}` : null,
-    ]
-      .filter((line) => line !== null)
-      .join("\n");
-  }
-
   async function placeOrder() {
     setError(null);
     if (!form.phone.trim() || !form.address.trim()) {
@@ -170,18 +148,19 @@ export default function CartDrawer() {
     }
 
     setSubmitting(true);
-    // Open a blank tab synchronously (before any await) so browsers don't block it as a popup.
-    const waWindow = window.open("", "_blank");
-
     const orderId = crypto.randomUUID();
     const orderCode = orderId.slice(0, 8).toUpperCase();
 
     // The order record goes through our own rate-limited route, never straight to the database.
     // The route prices every line again; if anything changed, the cart is fixed and nothing is sent.
     let savedNumber: number | null = null;
+    let saved = false;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SAVE_TIMEOUT_MS);
     try {
       const response = await fetch("/api/order", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: orderId,
@@ -204,7 +183,6 @@ export default function CartDrawer() {
         const result = (await response.json().catch(() => null)) as
           | { error?: string; changes?: CartChange[] }
           | null;
-        waWindow?.close();
         if (result?.changes?.length) {
           applyChanges(result.changes);
           setError(changesMessage(result.changes, lines));
@@ -215,11 +193,14 @@ export default function CartDrawer() {
         return;
       }
       if (response.ok) {
-        const saved = (await response.json().catch(() => null)) as { order_number?: unknown } | null;
-        savedNumber = parseOrderNumber(saved?.order_number);
+        saved = true;
+        const result = (await response.json().catch(() => null)) as { order_number?: unknown } | null;
+        savedNumber = parseOrderNumber(result?.order_number);
       }
     } catch (e) {
-      // Still send the WhatsApp order even if saving the record fails.
+      // The customer can still send the order on WhatsApp.
+    } finally {
+      clearTimeout(timer);
     }
 
     saveLocalOrder({
@@ -247,15 +228,20 @@ export default function CartDrawer() {
       location: form.location.trim(),
     });
 
-    const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-      buildWhatsappMessage(orderCode, savedNumber)
-    )}`;
-
-    if (waWindow) {
-      waWindow.location.href = waUrl;
-    } else {
-      window.open(waUrl, "_blank");
-    }
+    setWhatsappUrl(
+      orderWhatsappUrl({
+        ref: orderCode,
+        orderNumber: savedNumber,
+        customerName: form.customer_name,
+        phone: form.phone,
+        address: form.address,
+        location: form.location,
+        notes: form.notes,
+        lines,
+        subtotal,
+      })
+    );
+    setOrderSaved(saved);
 
     const purchaseLines = lines.map((l) => ({
       id: String(l.id),
@@ -276,7 +262,8 @@ export default function CartDrawer() {
     setOrderRef(orderCode);
     setOrderNumber(savedNumber);
     setStep("success");
-    clear();
+    // An unsaved order stays in the cart until it is sent on WhatsApp.
+    if (saved) clear();
     setSubmitting(false);
   }
 
@@ -300,7 +287,7 @@ export default function CartDrawer() {
           <h2 className="font-royal text-xl font-bold text-gold-200">
             {step === "cart" && "Your Cart"}
             {step === "checkout" && "Checkout"}
-            {step === "success" && "Order Confirmed"}
+            {step === "success" && (orderSaved ? "Order Received" : "Send Your Order")}
           </h2>
           <button onClick={handleClose} className="text-cream/80 hover:text-white" aria-label="Close">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -453,29 +440,41 @@ export default function CartDrawer() {
           {step === "success" && (
             <div className="mt-8 flex flex-col items-center gap-3 text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gold-100 text-3xl">
-                ✅
+                {orderSaved ? "✅" : "⚠️"}
               </div>
               <p className="text-xl font-bold leading-relaxed text-maroon-800">
-                Thank you for your order
+                {orderSaved ? "Thank you, we have your order" : "Please send your order on WhatsApp"}
               </p>
               {orderRef ? (
                 <p className="text-sm font-semibold text-maroon-800">Order {orderRef}</p>
               ) : null}
+              <p className="text-base leading-relaxed text-maroon-700/80">
+                {orderSaved
+                  ? "One last step: tap the button, then press Send in WhatsApp so we can confirm your delivery charges."
+                  : "We could not confirm your order. Tap the button, then press Send in WhatsApp."}
+              </p>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => {
+                  if (!orderSaved) clear();
+                }}
+                className="w-full rounded-full bg-green-700 px-5 py-4 text-base font-bold text-white transition hover:bg-green-800"
+              >
+                Send order on WhatsApp
+              </a>
               {orderNumber ? (
                 <a
                   href={orderTrackingPath(orderNumber)}
-                  className="rounded-full bg-maroon-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-maroon-800"
+                  className="rounded-full border border-gold-300 px-5 py-2 text-sm font-semibold text-maroon-800 transition hover:bg-gold-100"
                 >
                   Track order #{orderNumber}
                 </a>
               ) : null}
-              <p className="text-base leading-relaxed text-maroon-700/80">
-                Contact us on WhatsApp for more details and delivery charges.
-              </p>
+              <p className="text-sm text-maroon-700/70">Or call us:</p>
               <a
-                href="https://wa.me/923001538440"
-                target="_blank"
-                rel="noreferrer"
+                href="tel:+923001538440"
                 dir="ltr"
                 className="font-display text-lg font-bold text-maroon-800"
               >
@@ -519,7 +518,7 @@ export default function CartDrawer() {
                   disabled={submitting || belowMinimum}
                   className="flex-1 rounded-full bg-gold-500 py-3 text-sm font-semibold text-maroon-900 transition hover:bg-gold-400 disabled:opacity-50"
                 >
-                  {submitting ? "Preparing your order…" : "Place Order on WhatsApp"}
+                  {submitting ? "Saving your order…" : "Place Order"}
                 </button>
               </div>
             )}
