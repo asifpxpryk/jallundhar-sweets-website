@@ -24,7 +24,6 @@ export type RateResult = { allowed: boolean; retryAfterSec: number };
 type State = { count: number; windowStart: number; lockedUntil: number };
 
 const memory = new Map<string, State>();
-let bucketReady = false;
 
 function client() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -77,15 +76,16 @@ async function writeState(key: string, state: State) {
   const supabase = client();
   if (!supabase) return;
   try {
-    if (!bucketReady) {
-      const { error } = await supabase.storage.createBucket(BUCKET, { public: false });
-      if (error && !/already exists/i.test(error.message)) return;
-      bucketReady = true;
-    }
-    await supabase.storage.from(BUCKET).upload(objectName(key), JSON.stringify(state), {
-      contentType: "application/json",
-      upsert: true,
-    });
+    const upload = () =>
+      supabase.storage.from(BUCKET).upload(objectName(key), JSON.stringify(state), {
+        contentType: "application/json",
+        upsert: true,
+      });
+    const { error } = await upload();
+    if (!error || !/bucket not found/i.test(error.message)) return;
+    const created = await supabase.storage.createBucket(BUCKET, { public: false });
+    if (created.error && !/already exists/i.test(created.error.message)) return;
+    await upload();
   } catch {
     // Memory copy is still in place.
   }
@@ -103,8 +103,20 @@ export async function rateStatus(key: string): Promise<RateResult> {
   return { allowed: true, retryAfterSec: 0 };
 }
 
-/** Records one hit for `key`. Returns allowed=false once the rule's limit is passed. */
-export async function rateHit(key: string, rule: RateRule): Promise<RateResult> {
+/**
+ * Records one hit for `key`. Returns allowed=false once the rule's limit is passed.
+ * `defer` takes over the write, so the caller doesn't wait for it; without it the write is awaited.
+ */
+export async function rateHit(
+  key: string,
+  rule: RateRule,
+  defer?: (write: Promise<void>) => void
+): Promise<RateResult> {
+  const save = async (state: State) => {
+    const write = writeState(key, state);
+    if (defer) defer(write);
+    else await write;
+  };
   const now = Date.now();
   const previous = await readState(key);
   if (previous && previous.lockedUntil > now) {
@@ -118,10 +130,10 @@ export async function rateHit(key: string, rule: RateRule): Promise<RateResult> 
   };
   if (state.count > rule.limit) {
     state.lockedUntil = now + rule.lockMs;
-    await writeState(key, state);
+    await save(state);
     return { allowed: false, retryAfterSec: retryAfter(state, now) };
   }
-  await writeState(key, state);
+  await save(state);
   return { allowed: true, retryAfterSec: 0 };
 }
 

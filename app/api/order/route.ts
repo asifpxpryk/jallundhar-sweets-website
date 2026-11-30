@@ -1,8 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { finishInBackground } from "@/lib/background";
 import { loadOrderCatalog } from "@/lib/orderCatalog";
 import { sendOrderEmail } from "@/lib/orderEmail";
-import { savedOrderNumber } from "@/lib/orderTracking";
+import { parseOrderNumber, savedOrderNumber } from "@/lib/orderTracking";
 import { parseOrderLines, priceOrderLines, unpricedOrderLines, type OrderLineInput } from "@/lib/orderPricing";
 import { clientIp, rateHit, waitMessage } from "@/lib/rateLimit";
 import { MIN_ORDER_TOTAL } from "@/lib/site";
@@ -52,7 +53,14 @@ function orderClient() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
+/** The order is finished even if the customer leaves before the reply. */
 export async function POST(request: Request) {
+  const order = takeOrder(request);
+  finishInBackground(order);
+  return order;
+}
+
+async function takeOrder(request: Request) {
   const origin = request.headers.get("origin") || "";
   const local = origin.startsWith("http://localhost:") || origin.startsWith("http://127.0.0.1:");
   if (!ALLOWED_ORIGINS.has(origin) && !local) return reject(403, "Not allowed.");
@@ -81,9 +89,9 @@ export async function POST(request: Request) {
   // Pricing runs alongside the rate checks; its answer is only used once they pass.
   const pricing = priceFromCatalog(cartLines);
   const limits = await Promise.all([
-    rateHit(`order:ip:${ip}`, PER_IP),
-    rateHit(`order:phone:${phoneDigits}`, PER_PHONE),
-    rateHit("order:all", GLOBAL),
+    rateHit(`order:ip:${ip}`, PER_IP, finishInBackground),
+    rateHit(`order:phone:${phoneDigits}`, PER_PHONE, finishInBackground),
+    rateHit("order:all", GLOBAL, finishInBackground),
   ]);
   const blocked = limits.find((result) => !result.allowed);
   if (blocked) {
@@ -116,7 +124,7 @@ export async function POST(request: Request) {
   const notes = text(body.notes, 1000);
   const customerName = text(body.customer_name, 120);
   const location = text(body.location, 300);
-  const { error } = await supabase.from("orders").insert({
+  const row = {
     id,
     customer_name: customerName || null,
     phone,
@@ -127,17 +135,19 @@ export async function POST(request: Request) {
     subtotal: total,
     total,
     prices_checked: priced.checked,
-  });
-  // Lines are saved while the email goes out; the shop gets the email even when the save failed.
-  const saveLines = async () => {
-    if (error) return;
-    const { error: linesError } = await supabase
-      .from("order_items")
-      .insert(items.map((item) => ({ order_id: id, ...item })));
-    if (linesError) console.error("Order lines not saved", id, linesError.message);
   };
-  await Promise.all([
-    saveLines(),
+  let orderNumber: number | null = null;
+  let error: { message: string } | null;
+  if (hasSupabaseSecret()) {
+    // The number comes back with the save; the public key may not read orders.
+    const saved = await supabase.from("orders").insert(row).select("order_number").maybeSingle();
+    error = saved.error;
+    orderNumber = parseOrderNumber(saved.data?.order_number);
+  } else {
+    error = (await supabase.from("orders").insert(row)).error;
+  }
+  // The customer doesn't wait for the email; the shop gets it even when the save failed.
+  finishInBackground(
     sendOrderEmail({
       ref: id.slice(0, 8).toUpperCase(),
       customerName,
@@ -150,9 +160,17 @@ export async function POST(request: Request) {
       total,
       saved: !error,
       pricesChecked: priced.checked,
-    }),
-  ]);
+    })
+  );
+  if (error) {
+    console.error("Order not saved", id, error.message);
+    return reject(502, "Could not save the order.");
+  }
 
-  if (error) return reject(502, "Could not save the order.");
-  return NextResponse.json({ ok: true, order_number: await savedOrderNumber(supabase, id) });
+  const { error: linesError } = await supabase
+    .from("order_items")
+    .insert(items.map((item) => ({ order_id: id, ...item })));
+  if (linesError) console.error("Order lines not saved", id, linesError.message);
+
+  return NextResponse.json({ ok: true, order_number: orderNumber ?? (await savedOrderNumber(supabase, id)) });
 }
