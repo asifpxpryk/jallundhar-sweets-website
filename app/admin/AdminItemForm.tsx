@@ -46,6 +46,9 @@ export default function AdminItemForm({
         formData.set("id", item.id);
         formData.set("is_hidden", formData.get("is_hidden") ? "true" : "false");
         formData.set("is_out_of_stock", formData.get("is_out_of_stock") ? "true" : "false");
+        formData.set("is_bestseller", formData.get("is_bestseller") ? "true" : "false");
+        formData.set("is_new_arrival", formData.get("is_new_arrival") ? "true" : "false");
+        formData.set("is_deal", formData.get("is_deal") ? "true" : "false");
         await withCompressedPhoto(formData);
         setStatus("saving");
         setError(null);
@@ -111,6 +114,45 @@ export default function AdminItemForm({
           />
           Out of stock {posTag}
         </label>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <label className="flex items-center gap-2">
+            <input
+              name="is_bestseller"
+              type="checkbox"
+              defaultChecked={Boolean(item.is_bestseller)}
+              className="h-4 w-4"
+            />
+            Bestseller
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              name="is_new_arrival"
+              type="checkbox"
+              defaultChecked={Boolean(item.is_new_arrival)}
+              className="h-4 w-4"
+            />
+            New arrival
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              name="is_deal"
+              type="checkbox"
+              defaultChecked={Boolean(item.is_deal)}
+              className="h-4 w-4"
+            />
+            Deal
+          </label>
+          <label className="flex items-center gap-2">
+            Deal price (Rs)
+            <input
+              name="deal_label"
+              maxLength={32}
+              defaultValue={item.deal_label ?? ""}
+              placeholder="e.g. 40"
+              className="w-24 rounded-lg border border-gold-200 px-2 py-1"
+            />
+          </label>
+        </div>
       </div>
       <button
         type="submit"

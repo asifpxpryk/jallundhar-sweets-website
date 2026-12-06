@@ -15,6 +15,8 @@ import { defaultPlacementKey } from "@/lib/itemPlacement";
 import PlacementFields from "./PlacementFields";
 import { withCompressedPhoto } from "@/lib/compressImage";
 
+const PAGE_SIZE = 25;
+
 function itemSection(item: MenuItem) {
   if (isSectionSlug(item.category_id)) return item.category_id;
   return assignSection(item.name, item.category_id.split(",").filter(Boolean));
@@ -39,12 +41,34 @@ export default function AdminPanel({
   const [section, setSection] = useState<string>("sweets");
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [orderQuery, setOrderQuery] = useState("");
+
+  const filteredOrders = useMemo(() => {
+    const tokens = orderQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!tokens.length) return orders;
+    return orders.filter((order) => {
+      const hay = [
+        order.order_number ?? "",
+        order.customer_name ?? "",
+        order.phone ?? "",
+        order.address ?? "",
+        ...order.items.map((i) => i.name),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return tokens.every((t) => hay.includes(t));
+    });
+  }, [orders, orderQuery]);
+  const visibleOrders = filteredOrders.slice(0, orderQuery.trim() ? 50 : 20);
 
   const grouped = useMemo(() => {
     const q = normalizeName(query);
     const tokens = q.split(/\s+/).filter(Boolean);
     let list = items;
-    if (!tokens.length && section !== "all") {
+    if (!tokens.length && section === "deals") {
+      list = items.filter((item) => item.is_deal);
+    } else if (!tokens.length && section !== "all") {
       list = items.filter((item) => {
         const placed = itemAisleKeys[item.id]?.split(":")[0];
         return (placed || itemSection(item)) === section;
@@ -131,7 +155,10 @@ export default function AdminPanel({
         <input
           type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setLimit(PAGE_SIZE);
+          }}
           placeholder="Egg, barfi, pizza..."
           autoComplete="off"
           className="mt-1 w-full rounded-xl border border-gold-200 bg-white px-3 py-2.5 text-maroon-800 outline-none placeholder:text-maroon-700/40 focus:border-maroon-500"
@@ -141,21 +168,39 @@ export default function AdminPanel({
         {query.trim()
           ? `${grouped.length} matching item${grouped.length === 1 ? "" : "s"}`
           : `${grouped.length} items`}
+        {grouped.length > limit ? ` · showing first ${limit} — search to find a product` : ""}
       </p>
 
       <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
         <button
-          onClick={() => setSection("all")}
+          onClick={() => {
+            setSection("all");
+            setLimit(PAGE_SIZE);
+          }}
           className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${
             section === "all" ? "bg-maroon-700 text-white" : "bg-white text-maroon-800"
           }`}
         >
           All
         </button>
+        <button
+          onClick={() => {
+            setSection("deals");
+            setLimit(PAGE_SIZE);
+          }}
+          className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${
+            section === "deals" ? "bg-maroon-700 text-white" : "bg-white text-maroon-800"
+          }`}
+        >
+          Deals ({items.filter((item) => item.is_deal).length})
+        </button>
         {sections.map((s) => (
           <button
             key={s.slug}
-            onClick={() => setSection(s.slug)}
+            onClick={() => {
+              setSection(s.slug);
+              setLimit(PAGE_SIZE);
+            }}
             className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${
               section === s.slug ? "bg-maroon-700 text-white" : "bg-white text-maroon-800"
             }`}
@@ -171,7 +216,7 @@ export default function AdminPanel({
             No items found.
           </li>
         ) : (
-          grouped.map((item) => (
+          grouped.slice(0, limit).map((item) => (
             <li key={item.id} className="rounded-2xl border border-gold-200 bg-white p-4">
               <AdminItemForm
                 item={item}
@@ -181,17 +226,40 @@ export default function AdminPanel({
           ))
         )}
       </ul>
+      {grouped.length > limit ? (
+        <button
+          type="button"
+          onClick={() => setLimit((n) => n + PAGE_SIZE)}
+          className="mt-3 w-full rounded-xl border border-gold-200 bg-white px-4 py-2 text-sm font-medium text-maroon-800"
+        >
+          Show {Math.min(PAGE_SIZE, grouped.length - limit)} more ({grouped.length - limit} left)
+        </button>
+      ) : null}
 
-      <section className="mt-10">
-        <h2 className="font-display text-xl font-bold text-maroon-800">All orders</h2>
-        <p className="text-sm text-maroon-700/70">{orders.length} records</p>
-        {orders.length === 0 ? (
+      <details className="mt-10 rounded-2xl border border-gold-200 bg-white p-4">
+        <summary className="cursor-pointer font-display text-xl font-bold text-maroon-800">
+          Customer orders ({orders.length})
+        </summary>
+        <input
+          type="search"
+          value={orderQuery}
+          onChange={(e) => setOrderQuery(e.target.value)}
+          placeholder="Search orders: name, phone, order #..."
+          autoComplete="off"
+          className="mt-3 w-full rounded-xl border border-gold-200 bg-white px-3 py-2.5 text-maroon-800 outline-none placeholder:text-maroon-700/40 focus:border-maroon-500"
+        />
+        <p className="mt-2 text-sm text-maroon-700/70">
+          {orderQuery.trim()
+            ? `${filteredOrders.length} matching order${filteredOrders.length === 1 ? "" : "s"}`
+            : `Latest ${visibleOrders.length} of ${orders.length}`}
+        </p>
+        {filteredOrders.length === 0 ? (
           <p className="mt-3 text-sm text-maroon-700/70">
             No orders yet, or the orders table / secret key is missing. SQL: data/orders.sql
           </p>
         ) : (
           <ul className="mt-4 space-y-3">
-            {orders.map((order) => (
+            {visibleOrders.map((order) => (
               <li key={order.id} className="rounded-2xl border border-gold-200 bg-white p-4 text-sm">
                 <p className="font-semibold text-maroon-800">
                   {order.order_number ? `#${order.order_number} · ` : ""}
@@ -211,7 +279,7 @@ export default function AdminPanel({
             ))}
           </ul>
         )}
-      </section>
+      </details>
     </div>
   );
 }

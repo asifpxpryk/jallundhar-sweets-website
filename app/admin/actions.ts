@@ -192,6 +192,10 @@ export async function saveMenuItem(formData: FormData) {
   const description = String(formData.get("description") || "").trim() || null;
   const category_id = String(formData.get("category_id") || "").trim();
   const aisle_slug = String(formData.get("aisle_slug") || "").trim();
+  const is_bestseller = formData.get("is_bestseller") === "on" || formData.get("is_bestseller") === "true";
+  const is_new_arrival = formData.get("is_new_arrival") === "on" || formData.get("is_new_arrival") === "true";
+  const is_deal = formData.get("is_deal") === "on" || formData.get("is_deal") === "true";
+  const deal_label = String(formData.get("deal_label") || "");
 
   if (!id || !name || Number.isNaN(price) || price < 0) {
     return { error: "Name and a valid price are required." };
@@ -229,7 +233,17 @@ export async function saveMenuItem(formData: FormData) {
 
   if (error) return { error: error.message };
   try {
-    await syncItemHiddenFlag(supabase, id, is_hidden, columnExists, false, id, [], undefined, linked.ids);
+    await syncItemHiddenFlag(
+      supabase,
+      id,
+      is_hidden,
+      columnExists,
+      is_bestseller,
+      id,
+      [],
+      { is_new_arrival, is_deal, deal_label },
+      linked.ids
+    );
     await persistItemPlacement(supabase, [id], category_id, aisle_slug);
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Could not hide this item." };
