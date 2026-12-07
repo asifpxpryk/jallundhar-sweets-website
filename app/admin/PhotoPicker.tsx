@@ -28,12 +28,12 @@ export default function PhotoPicker({ currentUrl }: { currentUrl?: string | null
         <button
           type="button"
           onClick={() => (shown ? setMenuOpen((open) => !open) : pickFile())}
-          className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-gold-50"
+          className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-gold-200"
           aria-label={shown ? "Change photo" : "Add photo"}
         >
           {shown ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={shown} alt="" className="h-full w-full object-cover" />
+            <img src={shown} alt="" className="h-full w-full object-contain" />
           ) : (
             <span className="flex h-full w-full items-center justify-center text-xs text-maroon-700/50">
               No pic
@@ -57,11 +57,7 @@ export default function PhotoPicker({ currentUrl }: { currentUrl?: string | null
               Remove
             </button>
           </div>
-        ) : (
-          <p className="text-xs text-maroon-700/60">
-            {shown ? "Click the picture to replace or remove it." : "Tap to add a photo."}
-          </p>
-        )}
+        ) : null}
         <input
           ref={inputRef}
           name="photo"

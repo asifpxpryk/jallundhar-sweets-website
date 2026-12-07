@@ -167,7 +167,7 @@ export default async function Home() {
       <div className="home-reveal">
         <BestsellerScroller items={bestsellers.items} viewAllHref={bestsellers.href} />
         <BestsellerScroller title="New Arrivals" tone="new" items={arrivals.items} viewAllHref={arrivals.href} />
-        <BestsellerScroller title="Website Special Deals" tone="deal" items={deals.items} viewAllHref={deals.href} />
+        <BestsellerScroller title="Website Special Deals" tone="deal" items={deals.items} viewAllHref="/deals" />
       </div>
       <LoosePacksHomeBanner />
       <div className="home-reveal">

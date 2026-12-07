@@ -107,7 +107,12 @@ export default function AdminPanel({
         <p className="mt-4 rounded-xl bg-maroon-700 px-3 py-2 text-sm text-white">{message}</p>
       ) : null}
 
-      <section className="mt-6 rounded-2xl border border-gold-200 bg-white p-4">
+      <details className="group mt-6">
+        <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-xl border border-gold-200 bg-white px-4 py-2 text-sm font-semibold text-maroon-800 [&::-webkit-details-marker]:hidden">
+          <span className="group-open:hidden">+ New item</span>
+          <span className="hidden group-open:inline">− Close new item</span>
+        </summary>
+      <section className="mt-3 rounded-2xl border border-gold-200 bg-white p-4">
         <h2 className="font-semibold text-maroon-800">New item</h2>
         <form
           className="mt-3 grid gap-3 sm:grid-cols-2"
@@ -146,6 +151,7 @@ export default function AdminPanel({
           </button>
         </form>
       </section>
+      </details>
 
       <label className="mt-6 block text-sm text-maroon-800">
         Search menu
