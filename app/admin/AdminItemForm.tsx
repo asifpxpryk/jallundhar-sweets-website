@@ -92,8 +92,11 @@ export default function AdminItemForm({
           className="mt-1 w-full rounded-xl border border-gold-200 px-3 py-2"
         />
       </label>
-      <PhotoPicker currentUrl={item.image_url} />
-      <div className="flex flex-col gap-2 text-sm text-maroon-800 sm:col-span-2">
+      <div className="flex flex-col gap-4 sm:col-span-2 sm:flex-row sm:items-start">
+      <div className="shrink-0 sm:w-56">
+        <PhotoPicker currentUrl={item.image_url} />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-2 text-sm text-maroon-800 sm:pt-6">
         <label className="flex items-center gap-2">
           <input
             name="is_hidden"
@@ -153,6 +156,7 @@ export default function AdminItemForm({
             />
           </label>
         </div>
+      </div>
       </div>
       <button
         type="submit"

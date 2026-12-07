@@ -7,7 +7,7 @@ import CategoryCatalogBar, { type CatalogSort } from "./CategoryCatalogBar";
 import { useIsAdmin } from "./AdminSessionContext";
 import { buildBrandIndex } from "@/lib/catalogBrand";
 import { hasCatalogPhoto, keepsComingSoonCards } from "@/lib/catalogPhoto";
-import { normalizeName } from "@/lib/sections";
+import { matchesSearch, searchWords } from "@/lib/searchMatch";
 import type { MenuCategory, MenuItem } from "@/lib/types";
 
 const PAGE_SIZE = 24;
@@ -173,7 +173,7 @@ export default function CategoryProductGrid({
     .filter((item) => !beverageCatalog || isAdmin || brand !== "all" || Boolean(search.trim()) || item.id === hashItemId || Boolean(item.image_url))
     .filter((item) => brand === "all" || brands.choiceFor(item) === brand)
     .filter((item) => beverageType === "all" || item.beverage_type === beverageType)
-    .filter((item) => !search.trim() || normalizeName(item.name).includes(normalizeName(search)))
+    .filter((item) => matchesSearch(item.name, searchWords(search)))
     .sort((a, b) => {
       if (sortBy === "price-asc") return priceOf(a) - priceOf(b) || a.name.localeCompare(b.name);
       if (sortBy === "price-desc") return priceOf(b) - priceOf(a) || a.name.localeCompare(b.name);

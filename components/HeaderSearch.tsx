@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { MenuCategory, MenuItem } from "@/lib/types";
 import { hasCatalogPhoto, keepsComingSoonCards } from "@/lib/catalogPhoto";
-import { normalizeName } from "@/lib/sections";
+import { matchesSearch, searchRank, searchWords } from "@/lib/searchMatch";
 import { bakeryAisleForItem, getBakeryAisle } from "@/lib/bakeryAisles";
 import { sweetsAisleForItem, getSweetsAisle } from "@/lib/sweetsAisles";
 import { BEVERAGE_AISLES } from "@/lib/beverageAisles";
@@ -145,13 +145,16 @@ export default function HeaderSearch() {
   }, []);
 
   const results = useMemo(() => {
-    const q = normalizeName(query);
-    if (q.length < 1) return [];
+    const words = searchWords(query);
+    if (!words.length) return [];
     return catalog
       .filter((hit) => hit.section !== "general" || keepsComingSoonCards(hit.aisle) || hasCatalogPhoto(hit))
       // Out-of-stock products stay on their aisle pages but not in search.
       .filter((hit) => hit.item.is_available !== false)
-      .filter((hit) => normalizeName(hit.name).includes(q))
+      .filter((hit) => matchesSearch(hit.name, words))
+      .map((hit, index) => ({ hit, index, rank: searchRank(hit.name, words) }))
+      .sort((a, b) => a.rank - b.rank || a.index - b.index)
+      .map(({ hit }) => hit)
       // A brand can have 20+ products (Vatika has 17); the list scrolls.
       .slice(0, 40);
   }, [catalog, query]);
@@ -245,20 +248,20 @@ export default function HeaderSearch() {
                       <button
                         type="button"
                         onClick={() => goTo(hit)}
-                        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
                       >
-                        <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md">
+                        <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-gold-100">
                           <ProductImage
                             src={hit.image_url || ""}
                             alt={customerProductName(hit.name, hit.section)}
-                            sizes="36px"
-                            className="object-cover"
+                            sizes="64px"
+                            className="object-contain"
                             small
                           />
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-[13px] font-semibold leading-tight text-maroon-800">{customerProductName(hit.name, hit.section)}</span>
-                          <span className="block truncate text-[11px] leading-tight text-maroon-700/60">
+                          <span className="line-clamp-2 text-[13px] font-semibold leading-snug text-maroon-800">{customerProductName(hit.name, hit.section)}</span>
+                          <span className="mt-0.5 block truncate text-[11px] leading-tight text-maroon-700/60">
                             {hit.sectionName} · Rs. {hit.price.toLocaleString()}
                             {orderUnit(hit.name) && !customerProductName(hit.name, hit.section).includes(`— ${orderUnit(hit.name)}`)
                               ? ` · ${orderUnit(hit.name)}`
