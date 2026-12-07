@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AdminOrder, MenuItem } from "@/lib/types";
-import { SECTIONS, isSectionSlug, assignSection, normalizeName } from "@/lib/sections";
+import { SECTIONS, isSectionSlug, assignSection } from "@/lib/sections";
+import { matchesSearch, searchWords } from "@/lib/searchMatch";
 import { useCategoryCatalog } from "@/components/CategoryCatalogContext";
 import { addMenuItem } from "./actions";
 import AdminItemForm from "./AdminItemForm";
@@ -63,8 +64,7 @@ export default function AdminPanel({
   const visibleOrders = filteredOrders.slice(0, orderQuery.trim() ? 50 : 20);
 
   const grouped = useMemo(() => {
-    const q = normalizeName(query);
-    const tokens = q.split(/\s+/).filter(Boolean);
+    const tokens = searchWords(query);
     let list = items;
     if (!tokens.length && section === "deals") {
       list = items.filter((item) => item.is_deal);
@@ -75,10 +75,7 @@ export default function AdminPanel({
       });
     }
     if (tokens.length) {
-      list = items.filter((item) => {
-        const hay = normalizeName(`${item.name} ${item.description ?? ""}`);
-        return tokens.every((token) => hay.includes(token));
-      });
+      list = items.filter((item) => matchesSearch(`${item.name} ${item.description ?? ""}`, tokens));
     }
     return [...list].sort((a, b) => a.sort_order - b.sort_order);
   }, [itemAisleKeys, items, section, query]);
