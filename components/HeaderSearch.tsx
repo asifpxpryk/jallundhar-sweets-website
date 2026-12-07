@@ -248,20 +248,20 @@ export default function HeaderSearch() {
                       <button
                         type="button"
                         onClick={() => goTo(hit)}
-                        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
                       >
-                        <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md">
+                        <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-gold-100">
                           <ProductImage
                             src={hit.image_url || ""}
                             alt={customerProductName(hit.name, hit.section)}
-                            sizes="36px"
-                            className="object-cover"
+                            sizes="64px"
+                            className="object-contain"
                             small
                           />
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-[13px] font-semibold leading-tight text-maroon-800">{customerProductName(hit.name, hit.section)}</span>
-                          <span className="block truncate text-[11px] leading-tight text-maroon-700/60">
+                          <span className="line-clamp-2 text-[13px] font-semibold leading-snug text-maroon-800">{customerProductName(hit.name, hit.section)}</span>
+                          <span className="mt-0.5 block truncate text-[11px] leading-tight text-maroon-700/60">
                             {hit.sectionName} · Rs. {hit.price.toLocaleString()}
                             {orderUnit(hit.name) && !customerProductName(hit.name, hit.section).includes(`— ${orderUnit(hit.name)}`)
                               ? ` · ${orderUnit(hit.name)}`
