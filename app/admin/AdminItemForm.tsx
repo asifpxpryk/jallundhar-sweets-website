@@ -92,85 +92,60 @@ export default function AdminItemForm({
           className="mt-1 w-full rounded-xl border border-gold-200 px-3 py-2"
         />
       </label>
-      <div className="flex flex-col gap-4 sm:col-span-2 sm:flex-row sm:items-start">
-      <div className="shrink-0 sm:w-56">
-        <PhotoPicker currentUrl={item.image_url} />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-2 text-sm text-maroon-800 sm:pt-6">
-        <label className="flex items-center gap-2">
-          <input
-            name="is_hidden"
-            type="checkbox"
-            defaultChecked={Boolean(item.is_hidden)}
-            disabled={posLocked}
-            className="h-4 w-4"
-          />
-          Hide {posTag}
-        </label>
-        <label className="flex items-center gap-2">
-          <input
-            name="is_out_of_stock"
-            type="checkbox"
-            defaultChecked={!item.is_available}
-            disabled={posLocked}
-            className="h-4 w-4"
-          />
-          Out of stock {posTag}
-        </label>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <label className="flex items-center gap-2">
-            <input
-              name="is_bestseller"
-              type="checkbox"
-              defaultChecked={Boolean(item.is_bestseller)}
-              className="h-4 w-4"
-            />
-            Bestseller
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              name="is_new_arrival"
-              type="checkbox"
-              defaultChecked={Boolean(item.is_new_arrival)}
-              className="h-4 w-4"
-            />
-            New arrival
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              name="is_deal"
-              type="checkbox"
-              defaultChecked={Boolean(item.is_deal)}
-              className="h-4 w-4"
-            />
-            Deal
-          </label>
-          <label className="flex items-center gap-2">
-            Deal price (Rs)
-            <input
-              name="deal_label"
-              maxLength={32}
-              defaultValue={item.deal_label ?? ""}
-              placeholder="e.g. 40"
-              className="w-24 rounded-lg border border-gold-200 px-2 py-1"
-            />
-          </label>
+      <div className="flex flex-col gap-4 sm:col-span-3 sm:flex-row sm:items-start">
+        <div className="shrink-0">
+          <PhotoPicker currentUrl={item.image_url} />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-3 text-sm text-maroon-800 sm:pt-6">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 whitespace-nowrap">
+            <label className="flex items-center gap-2">
+              <input name="is_hidden" type="checkbox" defaultChecked={Boolean(item.is_hidden)} disabled={posLocked} className="h-4 w-4" />
+              Hide {posTag}
+            </label>
+            <label className="flex items-center gap-2">
+              <input name="is_out_of_stock" type="checkbox" defaultChecked={!item.is_available} disabled={posLocked} className="h-4 w-4" />
+              Out of stock {posTag}
+            </label>
+            <label className="flex items-center gap-2">
+              <input name="is_bestseller" type="checkbox" defaultChecked={Boolean(item.is_bestseller)} className="h-4 w-4" />
+              Bestseller
+            </label>
+            <label className="flex items-center gap-2">
+              <input name="is_new_arrival" type="checkbox" defaultChecked={Boolean(item.is_new_arrival)} className="h-4 w-4" />
+              New arrival
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 whitespace-nowrap">
+            <label className="flex items-center gap-2">
+              <input name="is_deal" type="checkbox" defaultChecked={Boolean(item.is_deal)} className="h-4 w-4" />
+              Deal
+            </label>
+            <label className="flex items-center gap-2">
+              Deal price (Rs)
+              <input
+                name="deal_label"
+                maxLength={32}
+                defaultValue={item.deal_label ?? ""}
+                placeholder="e.g. 40"
+                className="w-24 rounded-lg border border-gold-200 px-2 py-1"
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={status === "saving"}
+              className={`w-full rounded-xl px-6 py-2 sm:ml-auto sm:w-40 text-sm font-semibold text-white transition ${
+                status === "saved"
+                  ? "bg-emerald-600"
+                  : status === "error"
+                    ? "bg-red-700"
+                    : "bg-maroon-700"
+              }`}
+            >
+              {status === "saving" ? "Saving…" : status === "saved" ? "Saved" : status === "error" ? "Retry" : "Save"}
+            </button>
+          </div>
         </div>
       </div>
-      </div>
-      <button
-        type="submit"
-        disabled={status === "saving"}
-        className={`rounded-xl px-4 py-2 text-sm font-semibold text-white transition ${
-          status === "saved"
-            ? "bg-emerald-600"
-            : status === "error"
-              ? "bg-red-700"
-              : "bg-maroon-700"
-        }`}
-      >
-        {status === "saving" ? "Saving…" : status === "saved" ? "Saved" : status === "error" ? "Retry" : "Save"}
-      </button>
       {error ? <p className="text-sm text-red-700 sm:col-span-3">{error}</p> : null}
     </form>
   );
