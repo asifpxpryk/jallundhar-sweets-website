@@ -83,9 +83,9 @@ jobs:
               printf '%s=%s\n' "$name" "$value" >> .env.production.local
             fi
           done
-          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY; do
+          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY NEXT_PUBLIC_GA4_MEASUREMENT_ID; do
             if [ -z "${!name}" ]; then
-              echo "::error::Secret $name is missing; the site would build without its products."
+              echo "::error::Secret $name is missing; the site would go live without its products or Analytics."
               exit 1
             fi
           done
@@ -101,6 +101,13 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npm run cf:deploy
+
+      - name: Delete the page cache of older builds
+        if: steps.ready.outputs.ok == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/cf-cache-cleanup.mjs --delete
 
       - name: Remove the settings file
         if: always()
