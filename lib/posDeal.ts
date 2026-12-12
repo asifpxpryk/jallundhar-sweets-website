@@ -46,6 +46,12 @@ export function dealShown(
   };
 }
 
+/** Whole percent saved, rounded down so it never promises more than the price gives; null when under 1%. */
+export function percentOff(price: number, sale: number): number | null {
+  const percent = Math.floor(((price - sale) * 100) / price);
+  return Number.isFinite(percent) && percent >= 1 ? percent : null;
+}
+
 /** The POS columns a merged item carries over from its menu_items row (nothing when the row has none). */
 export function posFields(row: Partial<MenuItem> | undefined): Partial<MenuItem> {
   if (!row) return {};

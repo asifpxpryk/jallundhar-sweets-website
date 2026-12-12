@@ -1,6 +1,6 @@
 "use client";
 
-import { dealShown } from "@/lib/posDeal";
+import { dealShown, percentOff } from "@/lib/posDeal";
 import { customerProductName } from "@/lib/productName";
 import { productHref as buildProductHref } from "@/lib/productSlug";
 import { orderUnit } from "@/lib/priceUnit";
@@ -70,6 +70,7 @@ export default function ProductCard({
   const deal = selected ? { sale: null, label: "" } : dealShown(item, price);
   const sale = deal.sale;
   const showSale = sale != null;
+  const off = sale != null ? percentOff(price, sale) : null;
   const shownName = customerProductName(
     selected ? `${item.name} (${selected.label})` : item.name,
     aisleSection || item.category_id
@@ -431,6 +432,11 @@ export default function ProductCard({
                 <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 font-display leading-none">
                   <span className="text-xs font-semibold text-maroon-700/45 line-through">Rs. {price.toLocaleString()}</span>
                   <span className="text-[15px] font-bold text-maroon-900">Rs. {sale.toLocaleString()}</span>
+                  {off ? (
+                    <span className="self-center whitespace-nowrap rounded-full bg-maroon-800 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      {off}% OFF
+                    </span>
+                  ) : null}
                 </p>
               ) : (
                 <p className="font-display text-[15px] font-bold leading-none text-maroon-900">

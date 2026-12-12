@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { trackAddToCart, trackViewContent } from "@/lib/metaPixel";
-import { dealShown } from "@/lib/posDeal";
+import { dealShown, percentOff } from "@/lib/posDeal";
 import { customerProductName } from "@/lib/productName";
 import { orderUnit } from "@/lib/priceUnit";
 import { ONE_KG_STEPS, isWeighedSweet, weighedCartLine } from "@/lib/sweetWeight";
@@ -27,6 +27,7 @@ export default function SweetProductActions({
   const price = selected?.price ?? item.price;
   const sale = selected ? null : dealShown(item, price).sale;
   const showSale = sale != null;
+  const off = sale != null ? percentOff(price, sale) : null;
   const shownName = customerProductName(
     selected ? `${item.name} (${selected.label})` : item.name,
     item.category_id
@@ -92,6 +93,11 @@ export default function SweetProductActions({
         <p className="flex flex-wrap items-baseline gap-x-2 font-display leading-none text-maroon-900">
           <span className="text-lg font-semibold text-maroon-700/45 line-through">Rs. {price.toLocaleString()}</span>
           <span className="text-2xl font-bold">Rs. {sale.toLocaleString()}</span>
+          {off ? (
+            <span className="self-center whitespace-nowrap rounded-full bg-maroon-800 px-2.5 py-1 text-xs font-bold text-white">
+              {off}% OFF
+            </span>
+          ) : null}
           {unit && !unitInName ? <span className="text-base font-semibold text-maroon-700/70">for {unit}</span> : null}
         </p>
       ) : (
