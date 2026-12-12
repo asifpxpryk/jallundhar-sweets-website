@@ -34,7 +34,7 @@ const TAG_STYLE: Record<NonNullable<KitchenItem["tag"]>, string> = {
 };
 
 function KitchenCard({ item, group, index }: { item: KitchenItem; group: KitchenGroup; index: number }) {
-  const { lines, setLine, adjust } = useCart();
+  const { lines, setLine } = useCart();
   const [sizeKey, setSizeKey] = useState(item.sizes ? item.sizes[1]?.key ?? item.sizes[0].key : "");
   const [pop, setPop] = useState(0);
   const size = item.sizes?.find((entry) => entry.key === sizeKey);
@@ -110,16 +110,8 @@ function KitchenCard({ item, group, index }: { item: KitchenItem; group: Kitchen
             Rs. {cartItem.price.toLocaleString()}
           </p>
           {quantity > 0 ? (
-            <div className="flex items-center gap-1 rounded-full bg-[#ff9d3c] p-0.5 text-[#2a0f08] shadow-lg shadow-[#ff7a1a]/20">
-              <button
-                type="button"
-                aria-label={`Remove one ${cartItem.name}`}
-                onClick={() => adjust(cartItem.id, -1)}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-lg font-bold transition hover:bg-black/10"
-              >
-                −
-              </button>
-              <span key={`${quantity}-${pop}`} className="kitchen-pop min-w-[1.25rem] text-center text-sm font-bold">
+            <div className="flex items-center gap-1 rounded-full bg-[#ff9d3c] p-0.5 pl-3 text-[#2a0f08] shadow-lg shadow-[#ff7a1a]/20">
+              <span key={`${quantity}-${pop}`} aria-label={`${quantity} in cart`} className="kitchen-pop min-w-[1.25rem] text-center text-sm font-bold">
                 {quantity}
               </span>
               <button

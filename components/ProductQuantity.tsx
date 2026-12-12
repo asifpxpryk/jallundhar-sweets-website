@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { productLine } from "@/lib/cartLine";
 import { trackAddToCart } from "@/lib/metaPixel";
 import { isWeighedSweet } from "@/lib/sweetWeight";
@@ -23,43 +23,15 @@ export default function ProductQuantity({
   appearance?: "card" | "detail" | "inline";
   onCountChange?: (count: number) => void;
 }) {
-  const { add, addMany, lines } = useCart();
+  const { add, lines } = useCart();
   const line = productLine(item, selected);
   const inStock = line.is_available !== false;
-  const [count, setCount] = useState(0);
   const cartQty = lines.find((entry) => entry.id === line.id)?.quantity ?? 0;
-  const cartQtyRef = useRef(cartQty);
 
+  // The product page's Buy Now orders what is already in the cart (at least one).
   useEffect(() => {
-    setCount(0);
-  }, [line.id]);
-
-  useEffect(() => {
-    const previous = cartQtyRef.current;
-    cartQtyRef.current = cartQty;
-    if (cartQty < previous) setCount((current) => Math.min(current, cartQty));
-  }, [cartQty]);
-
-  useEffect(() => {
-    onCountChange?.(count);
-  }, [count, onCountChange]);
-
-  function update(delta: number) {
-    setCount((current) => Math.min(MAX_QTY, Math.max(0, current + delta)));
-  }
-
-  function addToCart() {
-    if (!inStock) return;
-    const quantity = Math.max(count, 1);
-    addMany([{ id: line.id, name: line.name, price: line.price, quantity }]);
-    trackAddToCart({
-      content_ids: [String(line.id)],
-      content_name: line.name,
-      value: line.price * quantity,
-      contents: [{ id: String(line.id), quantity, item_price: line.price }],
-    });
-    if (count === 0) setCount(1);
-  }
+    onCountChange?.(cartQty);
+  }, [cartQty, onCountChange]);
 
   function addOne() {
     if (!inStock) return;
@@ -119,48 +91,25 @@ export default function ProductQuantity({
     );
   }
 
-  const side = appearance === "detail" ? "h-12 w-11 text-lg" : "h-8 w-7 text-sm";
-  const label = "Add";
-
+  // One button: each tap puts one more in the cart. Taking items out is done in the cart itself.
   return (
     <div className="relative shrink-0">
-      <div
+      <button
+        type="button"
+        onClick={addOne}
+        disabled={cartQty >= MAX_QTY}
+        aria-label={`Add ${line.name} to cart`}
         className={
           appearance === "detail"
-            ? "inline-grid grid-cols-[2.75rem_auto_2.75rem] overflow-hidden rounded-xl bg-maroon-800 text-white"
-            : "inline-grid grid-cols-[1.75rem_auto_1.75rem] overflow-hidden rounded-lg bg-maroon-800 text-white"
+            ? "inline-flex min-h-12 items-center gap-2 whitespace-nowrap rounded-xl bg-maroon-800 px-5 text-sm font-semibold text-white transition hover:bg-maroon-900 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
+            : "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-maroon-800 px-3 text-xs font-semibold text-white transition hover:bg-maroon-900 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
         }
       >
-        <button
-          type="button"
-          onClick={() => update(-1)}
-          disabled={count === 0}
-          aria-label={`Decrease ${line.name} quantity`}
-          className={`${side} font-semibold transition hover:bg-maroon-900 disabled:cursor-not-allowed disabled:opacity-40`}
-        >
-          −
-        </button>
-        <button
-          type="button"
-          onClick={addToCart}
-          aria-label={`Add ${line.name} to cart`}
-          className={
-            appearance === "inline"
-              ? "whitespace-nowrap px-1.5 text-[10px] font-semibold transition hover:bg-maroon-900"
-              : "whitespace-nowrap px-3 text-sm font-semibold transition hover:bg-maroon-900"
-          }
-        >
-          {label}
-        </button>
-        <button
-          type="button"
-          onClick={() => update(1)}
-          aria-label={`Increase ${line.name} quantity`}
-          className={`${side} font-semibold transition hover:bg-maroon-900`}
-        >
+        Add
+        <span aria-hidden="true" className={appearance === "detail" ? "text-lg leading-none" : "text-sm leading-none"}>
           +
-        </button>
-      </div>
+        </span>
+      </button>
       {cartQty > 0 ? (
         <span
           aria-live="polite"
