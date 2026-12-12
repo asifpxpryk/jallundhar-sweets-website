@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { withDealPrice } from "@/lib/cartLine";
 import { priceOrderLines, type CatalogPrice } from "@/lib/orderPricing";
-import { activePosDeal, dealShown, posFields } from "@/lib/posDeal";
+import { activePosDeal, dealShown, percentOff, posFields } from "@/lib/posDeal";
 import type { MenuItem } from "@/lib/types";
 
 const NOW = Date.parse("2026-11-20T12:00:00Z");
@@ -121,5 +121,19 @@ describe("server order pricing with shop deals", () => {
     const deal = item({ pos_deal_price: 80, pos_deal_ends_at: new Date(NOW).toISOString() });
     assert.deepEqual(orderAt(deal, 80, NOW - 1).changes, []);
     assert.equal(orderAt(deal, 80, NOW).changes.length, 1);
+  });
+});
+
+describe("percent off", () => {
+  test("is the whole percent saved, rounded down", () => {
+    assert.equal(percentOff(1500, 1350), 10);
+    assert.equal(percentOff(80, 70), 12);
+  });
+
+  test("is left out when nothing (or under 1%) is saved", () => {
+    assert.equal(percentOff(100, 100), null);
+    assert.equal(percentOff(100, 120), null);
+    assert.equal(percentOff(1000, 995), null);
+    assert.equal(percentOff(0, 0), null);
   });
 });
