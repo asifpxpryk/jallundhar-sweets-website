@@ -1,4 +1,4 @@
-import { customerProductName } from "@/lib/productName";
+import { productNameBeforeSpelling } from "@/lib/productName";
 
 /**
  * Product URLs use a readable slug ("/product/akhroti-sohan-halwa-1-kg") instead of the stored id.
@@ -42,7 +42,7 @@ export function productSlug(item: { id: string; name: string; category_id?: stri
   if (!isOpaqueProductId(item.id)) return item.id;
   // English line only: Urdu names are on the next line and slugify would drop them anyway.
   const english = item.name.replace(/\r\n/g, "\n").split("\n")[0] ?? "";
-  const slug = slugify(customerProductName(english, item.category_id || ""));
+  const slug = slugify(productNameBeforeSpelling(english, item.category_id || ""));
   return slug || slugify(item.id) || item.id;
 }
 

@@ -5,6 +5,7 @@ import "./globals.css";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import VisitBeacon from "@/components/VisitBeacon";
 import MetaPixel from "@/components/MetaPixel";
+import GoogleAnalytics from "@/components/GoogleAnalytics";
 import ProtectImages from "@/components/ProtectImages";
 import StorefrontShell from "@/components/StorefrontShell";
 import LocalBusinessJsonLd from "@/components/LocalBusinessJsonLd";
@@ -100,6 +101,7 @@ export default async function RootLayout({
           {children}
         </StorefrontShell>
         <MetaPixel />
+        <GoogleAnalytics />
         <ServiceWorkerRegister />
         {process.env.VERCEL ? <Analytics /> : null}
         <VisitBeacon />

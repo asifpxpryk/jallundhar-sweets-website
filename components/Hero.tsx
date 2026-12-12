@@ -63,14 +63,14 @@ export default function Hero() {
               Best Bakery &amp; Sweets in Rahim Yar Khan
             </h1>
           </div>
-          <p
-            className="lk-rise font-display text-[2rem] font-extrabold leading-[1.08] tracking-tight sm:text-5xl"
+          <h2
+            className="lk-rise !font-display text-[2rem] font-extrabold leading-[1.08] !tracking-tight sm:text-5xl"
             style={{ animationDelay: "90ms" }}
           >
             Bringing <span className="hero-gold-text">Sweetness</span>
             <br />
             to Your Moments
-          </p>
+          </h2>
           <p className="lk-rise max-w-md text-sm leading-relaxed text-cream/80 sm:text-base" style={{ animationDelay: "180ms" }}>
             Premium mithai and fresh bakery, a full General Store and a Live Kitchen.
           </p>

@@ -63,19 +63,89 @@ function titleCaseShouting(value: string): string {
     .join("");
 }
 
+/** Short brand names and units that stay in capitals in general-store names ("LU Prince", "TUC"). */
+const KEEP_UPPER = new Set(["LU", "TUC", "KFC", "BBQ", "UHT", "HP", "PK", "UK", "USA", "UAE", "ML", "KG", "KGS", "GM", "GMS", "LTR", "PCS", "PC", "XL", "XXL", "MDH", "ARY"]);
+
+/**
+ * General-store names arrive from the POS in mixed casing ("FERRY ROSE COLLECTION Chocolate t-12").
+ * Words written in capitals become Title Case; words that already have lowercase letters, words with
+ * digits ("500ML", "7UP", "T-12"), single letters and the short brands/units above are left as they are.
+ */
+export function titleCaseStoreName(value: string): string {
+  let wordIndex = 0;
+  return value
+    .split(/(\s+)/)
+    .map((part) => {
+      if (/^\s+$/.test(part) || !part) return part;
+      const isWord = /[A-Za-z]/.test(part);
+      const index = wordIndex;
+      if (isWord) wordIndex += 1;
+      if (/\d/.test(part)) return part;
+      return part
+        .split(/([^A-Za-z']+)/)
+        .map((token) => {
+          if (!/[A-Z]/.test(token) || /[a-z]/.test(token)) return token;
+          const letters = token.replace(/'/g, "");
+          if (letters.length < 2 || KEEP_UPPER.has(letters)) return token;
+          const lower = token.toLowerCase();
+          if (index > 0 && SMALL_WORDS.has(lower)) return lower;
+          return lower.charAt(0).toUpperCase() + lower.slice(1);
+        })
+        .join("");
+    })
+    .join("");
+}
+
+const SPELLING_FIXES: [RegExp, string][] = [
+  [/\bmarbel\b/gi, "marble"],
+  [/\bladu\b/gi, "laddu"],
+  [/\bladus\b/gi, "laddus"],
+  [/\bfavorite(s?)\b/gi, "favourite$1"],
+];
+
+/** Keep the casing of the word being replaced: "MARBEL" -> "MARBLE", "Marbel" -> "Marble". */
+function matchCase(found: string, replacement: string): string {
+  if (found === found.toUpperCase()) return replacement.toUpperCase();
+  if (found.charAt(0) === found.charAt(0).toUpperCase()) return replacement.charAt(0).toUpperCase() + replacement.slice(1);
+  return replacement;
+}
+
+/** Fixes the shop's common misspellings in text shown to shoppers ("Marbel Cake" -> "Marble Cake", "Ladu" -> "Laddu"). */
+export function fixProductSpelling(text: string): string {
+  let out = text;
+  for (const [pattern, replacement] of SPELLING_FIXES) {
+    out = out.replace(pattern, (found: string, ...groups: unknown[]) => {
+      const plain = typeof groups[0] === "string" ? replacement.replace("$1", groups[0]) : replacement;
+      return matchCase(found, plain);
+    });
+  }
+  return out;
+}
+
 /**
  * Shopper-facing name for mithai and bakery.
  * "BADAM BARFI /kg" and "ROLL BARFI /kg /Kg" both become "Badam Barfi — 1 kg".
  * General-store names are left as stored.
  */
 export function customerProductName(name: string, categoryId = ""): string {
+  return fixProductSpelling(productNameBeforeSpelling(name, categoryId));
+}
+
+/**
+ * The shopper-facing name before spelling fixes. Product URLs are built from this, so fixing a spelling
+ * on screen ("Marbel" -> "Marble") does not move a product's address.
+ */
+export function productNameBeforeSpelling(name: string, categoryId = ""): string {
   const raw = name.replace(/\r\n/g, "\n").trim();
   if (!raw) return raw;
   const [first, ...rest] = raw.split("\n");
   const english = first.replace(/\s+/g, " ").trim();
   const { body, variant } = splitVariant(english);
   const slashUnit = /\/\s*(?:kgs?|lbs?)\b/i.test(body);
-  if (!isHouseMenu(categoryId) && !slashUnit) return raw.replace(/\s*\n\s*/g, " ").replace(/\s+/g, " ").trim();
+  if (!isHouseMenu(categoryId) && !slashUnit) {
+    const flat = raw.replace(/\s*\n\s*/g, " ").replace(/\s+/g, " ").trim();
+    return titleCaseStoreName(flat);
+  }
 
   const unit = orderUnit(body);
   if (body.includes(" — ")) {
