@@ -1,6 +1,7 @@
 export const SITE_URL = "https://www.jallundharmain.com";
 export const SITE_NAME = "Jallundhar Sweets & Bakers";
-export const SITE_TITLE = "Jallundhar Sweets & Bakers | Bakery & Sweets in Rahim Yar Khan – Order Online";
+/** Max 60 characters (search result title length). */
+export const SITE_TITLE = "Jallundhar Sweets & Bakers | Bakery in Rahim Yar Khan";
 /** Max 155 characters (search snippet length). */
 export const SITE_DESCRIPTION =
   "Bakery & sweets in Rahim Yar Khan since 1959: fresh bread, cakes, mithai and a general store on Shahi Road. Order online or on WhatsApp for home delivery.";
@@ -15,6 +16,8 @@ export const SITE_CITY = "Rahim Yar Khan";
 export const SITE_REGION = "Punjab";
 export const SITE_COUNTRY = "PK";
 export const SITE_POSTAL_CODE = "64200";
+/** Full postal address for display (footer, header, home page). */
+export const SITE_FULL_ADDRESS = "22 Shahi Road, Rahim Yar Khan 64200, Punjab, Pakistan";
 export const SITE_GEO = { latitude: 28.422666, longitude: 70.306229 };
 export const SITE_FOUNDING_YEAR = "1959";
 export const SITE_WHATSAPP_URL = "https://wa.me/923001538440";
@@ -25,6 +28,11 @@ export const SITE_PHONE_INTL = "+92-300-1538440";
  * Closing after midnight is fine ("02:00" = 2 AM the next morning). Used by the Visit page and Google structured data.
  */
 export const SHOP_HOURS: { opens: string; closes: string } | null = { opens: "07:00", closes: "02:00" };
+/**
+ * Google Analytics 4 Measurement ID ("G-XXXXXXXXXX"). Set NEXT_PUBLIC_GA4_MEASUREMENT_ID in the hosting
+ * environment; while it is empty no Google Analytics code is loaded.
+ */
+export const GA4_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID?.trim() || "";
 export const SITE_FACEBOOK_URL = "https://www.facebook.com/jallundharshahiroad/";
 export const DELIVERY_NOTE =
   "Delivery charges vary by location and will be confirmed on WhatsApp";

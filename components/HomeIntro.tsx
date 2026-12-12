@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { jsonLdString } from "@/lib/seo";
-import { SITE_CITY, SITE_NAME, SITE_PHONE_DISPLAY, SITE_URL, SITE_WHATSAPP_URL } from "@/lib/site";
+import { SITE_CITY, SITE_FULL_ADDRESS, SITE_NAME, SITE_PHONE_DISPLAY, SITE_URL, SITE_WHATSAPP_URL } from "@/lib/site";
 
 const FAQS: { q: string; a: string }[] = [
   {
@@ -21,7 +21,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "How do I place an order?",
-    a: `Add items to your cart on this website and send the order, or message us on WhatsApp (${SITE_PHONE_DISPLAY}). You can also visit the shop on Shahi Road, ${SITE_CITY}.`,
+    a: `Add items to your cart on this website and send the order, or message us on WhatsApp (${SITE_PHONE_DISPLAY}). You can also visit the shop at ${SITE_FULL_ADDRESS}.`,
   },
 ];
 
@@ -61,6 +61,7 @@ export default function HomeIntro() {
               for home delivery in {SITE_CITY}.
             </p>
           </div>
+          <address className="mt-4 text-sm font-semibold not-italic text-maroon-900 sm:text-base">{SITE_FULL_ADDRESS}</address>
           <Link href="/visit" className="mt-5 inline-flex text-sm font-semibold text-maroon-800 underline underline-offset-4 hover:text-maroon-900">
             Visit our shop →
           </Link>

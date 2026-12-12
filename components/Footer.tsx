@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SITE_CITY, SITE_FULL_ADDRESS, SITE_POSTAL_CODE, SITE_REGION, SITE_STREET_ADDRESS } from "@/lib/site";
 
 const WHATSAPP_URL = "https://wa.me/923001538440";
 const FACEBOOK_URL = "https://www.facebook.com/jallundharshahiroad/";
@@ -118,7 +119,7 @@ function MobileFooter() {
         <span className="text-gold-400">
           <IconPin size={14} />
         </span>
-        Shahi Road, Rahim Yar Khan
+        {SITE_FULL_ADDRESS}
       </p>
 
       <nav aria-label="Footer" className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
@@ -205,9 +206,11 @@ function DesktopFooter() {
               <IconPin />
             </span>
             <span>
-              Shahi Road
+              {SITE_STREET_ADDRESS}
               <br />
-              Rahim Yar Khan
+              {SITE_CITY} {SITE_POSTAL_CODE}
+              <br />
+              {SITE_REGION}, Pakistan
             </span>
           </p>
         </div>
