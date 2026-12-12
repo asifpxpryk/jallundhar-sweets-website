@@ -1,6 +1,7 @@
 // @ts-nocheck: resolved by wrangler when it bundles .open-next/worker.js
 import openNext from "./.open-next/worker.js";
 import { isJunkPath } from "./lib/junkPath.ts";
+import { staleSince, tooStaleToServe } from "./lib/staleCopy.ts";
 
 export { DOQueueHandler } from "./.open-next/worker.js";
 
@@ -98,8 +99,10 @@ async function withR2Photos(response) {
 const SKIP = /^\/(api|account|admin|order|hisab|_next)(\/|$)/;
 /**
  * The product lists the search box and lists load. Every POS refresh drops them (tag "menu"), and
- * rebuilding one reads the whole menu from Supabase (4-7 s, ~1.5 MB). The last copy is served at once
- * while a fresh one is built in the background, so search always answers right away.
+ * rebuilding one reads the whole menu from Supabase (4-7 s, ~1.8 MB). The last copy is served at once
+ * while a fresh one is built in the background, so search answers right away. Once a copy has been out
+ * of date for a few minutes (lib/staleCopy.ts), the background build evidently isn't landing, so the
+ * next visitor's request builds it in the foreground instead; the old copy is only a fallback then.
  */
 const STALE_OK = /^\/api\/(catalog|menu)$/;
 const STALE_EDGE_TTL_S = 60;
@@ -160,6 +163,7 @@ async function fromR2(env, url, rsc, allowStale = false, allowRoute = false) {
   const value = await object.json().catch(() => null);
   if (!value || (value.type !== "app" && !(allowRoute && value.type === "route"))) return null;
   let stale = false;
+  let firstTagRevalidation = null;
 
   const lastModified = object.uploaded.getTime();
   const revalidate = typeof value.revalidate === "number" ? value.revalidate : MAX_AGE_S;
@@ -178,16 +182,21 @@ async function fromR2(env, url, rsc, allowStale = false, allowRoute = false) {
   delete headers["x-next-cache-tags"];
   if (tags.length) {
     const keys = tags.map((t) => `${id}/${t}`.replaceAll("//", "/"));
-    const hit = await env.NEXT_TAG_CACHE_D1.prepare(
-      `SELECT 1 FROM revalidations WHERE tag IN (${keys.map(() => "?").join(", ")}) AND revalidatedAt > ? LIMIT 1`
+    const row = await env.NEXT_TAG_CACHE_D1.prepare(
+      `SELECT MIN(revalidatedAt) AS v FROM revalidations WHERE tag IN (${keys.map(() => "?").join(", ")}) AND revalidatedAt > ?`
     )
       .bind(...keys, lastModified)
-      .raw();
-    if (hit.length) {
+      .first();
+    if (row?.v != null) {
       if (!allowStale) return null;
       stale = true;
+      firstTagRevalidation = Number(row.v);
     }
   }
+  const since = stale
+    ? staleSince(lastModified, value.revalidate === false ? false : revalidate, firstTagRevalidation, MAX_AGE_S, Date.now()) ??
+      lastModified
+    : null;
 
   const isRoute = value.type === "route";
   if (isRoute && value.isBase64Encoded) return null;
@@ -206,7 +215,7 @@ async function fromR2(env, url, rsc, allowStale = false, allowRoute = false) {
   });
   // A stored "not found" page (Next keeps it with status 404, or 200 when it was streamed).
   const missing = response.status === 404 || (!isRoute && !rsc && body.includes('data-dgst="NEXT_NOT_FOUND"'));
-  return { response, stale, missing };
+  return { response, stale, missing, since };
 }
 
 const LINKS_URL = "https://www.jallundharmain.com/api/product-links";
@@ -341,6 +350,7 @@ async function handlePage(request, env, ctx, url) {
     let source = "next";
     let stale = false;
     let missing = false;
+    let since = null;
     try {
       // Pages too: a POS refresh drops every product page at once, and rebuilding one takes 6-8 s, so
       // the last copy is shown while the fresh one is built.
@@ -349,6 +359,7 @@ async function handlePage(request, env, ctx, url) {
         response = found.response;
         stale = found.stale;
         missing = found.missing;
+        since = found.since;
         source = stale ? "r2-stale" : "r2";
       }
     } catch {
@@ -359,14 +370,38 @@ async function handlePage(request, env, ctx, url) {
       const page = await notFoundPage(env);
       if (page) return page;
     }
+    if (stale && STALE_OK.test(url.pathname) && tooStaleToServe(since, Date.now())) {
+      // The background builds haven't replaced this list for minutes: build it now, while this visitor
+      // waits, and fall back to the old copy only if that fails too.
+      let fresh = null;
+      try {
+        fresh = await openNext.fetch(request, env, ctx);
+      } catch (error) {
+        console.error(`Fresh ${url.pathname} failed`, error);
+      }
+      if (fresh?.ok) {
+        const ttl = edgeTtl(fresh);
+        if (ttl) ctx.waitUntil(cache.put(key, edgeCopy(fresh, ttl)));
+        const out = new Response(fresh.body, fresh);
+        out.headers.set("x-edge-cache", "MISS-next-fresh");
+        return out;
+      }
+      console.error(`Fresh ${url.pathname} answered ${fresh?.status ?? "nothing"}; the old copy is served`);
+      const out = new Response(response.body, response);
+      out.headers.set("x-edge-cache", "MISS-r2-stale-fallback");
+      return out;
+    }
     if (stale) {
       // Build the fresh copy in the background (Next writes it to R2); this copy is kept briefly so
       // other visitors here don't each start a rebuild.
       ctx.waitUntil(
         openNext
           .fetch(new Request(url.toString(), { method: "GET" }), env, ctx)
-          .then((r) => r.arrayBuffer())
-          .catch(() => undefined)
+          .then((r) => {
+            if (!r.ok) console.error(`Background rebuild of ${url.pathname} answered ${r.status}`);
+            return r.arrayBuffer();
+          })
+          .catch((error) => console.error(`Background rebuild of ${url.pathname} failed`, error))
       );
       ctx.waitUntil(cache.put(key, edgeCopy(response, STALE_EDGE_TTL_S)));
       const out = new Response(response.body, response);

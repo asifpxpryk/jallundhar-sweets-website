@@ -1,0 +1,107 @@
+# Puts the website live on Cloudflare after every merge to master, the same way as on the PC:
+#   npm run cf:build && npm run cf:deploy
+# Needs the GitHub secrets listed below (Settings > Secrets and variables > Actions). Until
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are added, the deploy steps are skipped.
+#
+# OpenNext copies the values of .env.production.local into the Worker when it builds, so the build
+# writes that file from the secrets: each one present is written, an empty one is left out. Give each
+# secret the same name and value as the line in the PC's .env.production.local.
+name: Deploy to Cloudflare
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+# One deploy at a time; a newer merge waits for the running one instead of cutting it off.
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Check the Cloudflare secrets
+        id: ready
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set, so nothing was deployed."
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        if: steps.ready.outputs.ok == 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: Type check and tests
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Write .env.production.local from the secrets
+        if: steps.ready.outputs.ok == 'true'
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ADMIN_PIN: ${{ secrets.ADMIN_PIN }}
+          POS_REFRESH_SECRET: ${{ secrets.POS_REFRESH_SECRET }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ORDER_EMAIL_TO: ${{ secrets.ORDER_EMAIL_TO }}
+          ORDER_EMAIL_FROM: ${{ secrets.ORDER_EMAIL_FROM }}
+          NEXT_PUBLIC_META_PIXEL_ID: ${{ secrets.NEXT_PUBLIC_META_PIXEL_ID }}
+          NEXT_PUBLIC_GA4_MEASUREMENT_ID: ${{ secrets.NEXT_PUBLIC_GA4_MEASUREMENT_ID }}
+          SITE_VERSION: ${{ secrets.SITE_VERSION }}
+        run: |
+          : > .env.production.local
+          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SECRET_KEY \
+            SUPABASE_SERVICE_ROLE_KEY ADMIN_PIN POS_REFRESH_SECRET RESEND_API_KEY ORDER_EMAIL_TO \
+            ORDER_EMAIL_FROM NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GA4_MEASUREMENT_ID SITE_VERSION; do
+            value="${!name}"
+            if [ -n "$value" ]; then
+              printf '%s=%s\n' "$name" "$value" >> .env.production.local
+            fi
+          done
+          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name is missing; the site would build without its products."
+              exit 1
+            fi
+          done
+          echo "Wrote $(wc -l < .env.production.local) settings (values hidden)."
+
+      - name: Build
+        if: steps.ready.outputs.ok == 'true'
+        run: npm run cf:build
+
+      - name: Deploy
+        if: steps.ready.outputs.ok == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run cf:deploy
+
+      - name: Remove the settings file
+        if: always()
+        run: rm -f .env.production.local

@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { STALE_COPY_LIMIT_S, staleSince, tooStaleToServe } from "./staleCopy";
+
+const WEEK = 604800;
+const written = Date.UTC(2026, 11, 12, 6, 0, 0);
+const later = written + 86_400_000;
+
+test("a copy nothing has touched is not stale", () => {
+  assert.equal(staleSince(written, WEEK, null, WEEK, later), null);
+});
+
+test("a POS refresh after the copy was written makes it stale from that moment", () => {
+  const refresh = written + 3_600_000;
+  assert.equal(staleSince(written, WEEK, refresh, WEEK, later), refresh);
+});
+
+test("running out of revalidate time makes it stale too, whichever comes first", () => {
+  const expires = written + 60_000;
+  assert.equal(staleSince(written, 60, null, WEEK, later), expires);
+  assert.equal(staleSince(written, 60, written + 3_600_000, WEEK, later), expires);
+  assert.equal(staleSince(written, false, null, WEEK, later), null);
+  assert.equal(staleSince(written, 60, null, WEEK, written + 30_000), null);
+});
+
+test("a stale copy is served for a few minutes, then rebuilt while the visitor waits", () => {
+  const since = written + 3_600_000;
+  assert.equal(tooStaleToServe(null, since + 86_400_000), false);
+  assert.equal(tooStaleToServe(since, since + 60_000), false);
+  assert.equal(tooStaleToServe(since, since + STALE_COPY_LIMIT_S * 1000), false);
+  assert.equal(tooStaleToServe(since, since + STALE_COPY_LIMIT_S * 1000 + 1), true);
+});

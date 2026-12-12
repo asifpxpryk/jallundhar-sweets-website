@@ -75,6 +75,19 @@ function flatten(categories: MenuCategory[]): Hit[] {
   return hits;
 }
 
+/** The product list search filters; /api/menu is the fallback when the catalogue route fails. */
+async function loadCatalog(): Promise<MenuCategory[]> {
+  const res = await fetch("/api/catalog");
+  const type = res.headers.get("content-type") || "";
+  if (res.ok && type.includes("application/json")) return res.json();
+  const menu = await fetch("/api/menu");
+  if (!menu.ok) throw new Error(`menu ${menu.status}`);
+  return menu.json();
+}
+
+/** A list older than this is fetched again (quietly) when search is opened, so an app left open sees stock changes. */
+const CATALOG_MAX_AGE_MS = 5 * 60_000;
+
 function hitHref(hit: Hit) {
   if (!hit.item.preview_only) return productHref(hit.item);
   if (hit.section === "beverage") return `/beverage#item-${hit.cardId}`;
@@ -92,6 +105,7 @@ export default function HeaderSearch() {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const loadedAt = useRef(0);
 
   useEffect(() => {
     if (!open) return;
@@ -102,14 +116,6 @@ export default function HeaderSearch() {
   useEffect(() => {
     if (!open || loaded) return;
     let cancelled = false;
-    async function load(): Promise<MenuCategory[]> {
-      const res = await fetch("/api/catalog");
-      const type = res.headers.get("content-type") || "";
-      if (res.ok && type.includes("application/json")) return res.json();
-      const menu = await fetch("/api/menu");
-      if (!menu.ok) throw new Error(`menu ${menu.status}`);
-      return menu.json();
-    }
     // A dropped connection (some mobile and PTCL lines reset the first request) is tried again
     // before search says it could not load, instead of showing "No items found".
     (async () => {
@@ -118,11 +124,12 @@ export default function HeaderSearch() {
         if (wait) await new Promise((resolve) => window.setTimeout(resolve, wait));
         if (cancelled) return;
         try {
-          const data = await load();
+          const data = await loadCatalog();
           if (cancelled) return;
           if (Array.isArray(data) && data.length) {
             setCatalog(flatten(data));
             setLoaded(true);
+            loadedAt.current = Date.now();
             return;
           }
         } catch {
@@ -135,6 +142,22 @@ export default function HeaderSearch() {
       cancelled = true;
     };
   }, [open, loaded, retry]);
+
+  // Search was loaded a while ago (the site or app stayed open): keep showing that list, and swap in a
+  // fresh one when it arrives. A failed refresh keeps the list already shown.
+  useEffect(() => {
+    if (!open || !loaded || Date.now() - loadedAt.current < CATALOG_MAX_AGE_MS) return;
+    let cancelled = false;
+    loadedAt.current = Date.now();
+    loadCatalog()
+      .then((data) => {
+        if (!cancelled && Array.isArray(data) && data.length) setCatalog(flatten(data));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [open, loaded]);
 
   useEffect(() => {
     function onDoc(e: MouseEvent) {
