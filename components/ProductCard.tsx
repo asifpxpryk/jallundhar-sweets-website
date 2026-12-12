@@ -429,14 +429,10 @@ export default function ProductCard({
             </div>
             <div className="flex items-center justify-between gap-2">
               {showSale && sale != null ? (
-                <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 font-display leading-none">
+                // Old price above the new one, so the round percent badge always fits beside them.
+                <p className={`flex font-display leading-none ${off ? "flex-col gap-1" : "flex-wrap items-baseline gap-x-1.5 gap-y-0.5"}`}>
                   <span className="text-xs font-semibold text-maroon-700/45 line-through">Rs. {price.toLocaleString()}</span>
                   <span className="text-[15px] font-bold text-maroon-900">Rs. {sale.toLocaleString()}</span>
-                  {off ? (
-                    <span className="self-center whitespace-nowrap rounded-full bg-maroon-800 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                      {off}% OFF
-                    </span>
-                  ) : null}
                 </p>
               ) : (
                 <p className="font-display text-[15px] font-bold leading-none text-maroon-900">
@@ -446,6 +442,12 @@ export default function ProductCard({
               {unit && !unitInName ? (
                 <span className="shrink-0 rounded-full bg-gold-50 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-gold-800 ring-1 ring-gold-200">
                   {unit}
+                </span>
+              ) : null}
+              {off ? (
+                <span className="ml-auto flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-full bg-maroon-800 font-bold leading-none text-white">
+                  <span className="text-[11px]">{off}%</span>
+                  <span className="mt-0.5 text-[8px]">OFF</span>
                 </span>
               ) : null}
             </div>
