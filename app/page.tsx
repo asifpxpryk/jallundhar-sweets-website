@@ -89,7 +89,7 @@ function pickFlaggedShelf(
   excludeIds: Set<string>,
   excludeNames: Set<string>,
   cap: number
-): { items: MenuItem[]; href: string } {
+): MenuItem[] {
   const buckets = new Map<string, { item: MenuItem; slug: string }[]>([
     ["sweets", []],
     ["bakery", []],
@@ -118,17 +118,7 @@ function pickFlaggedShelf(
       if (picked.length >= cap) break;
     }
   }
-  const counts = new Map<string, number>();
-  for (const row of picked) counts.set(row.slug, (counts.get(row.slug) ?? 0) + 1);
-  let href = "/categories";
-  let best = 0;
-  for (const [slug, count] of counts) {
-    if (count > best) {
-      best = count;
-      href = `/${slug}`;
-    }
-  }
-  return { items: picked.map((row) => row.item), href };
+  return picked.map((row) => row.item);
 }
 
 export default async function Home() {
@@ -148,8 +138,8 @@ export default async function Home() {
     bestsellerNames,
     8
   );
-  const usedIds = new Set([...bestsellerIds, ...deals.items.map((item) => item.id)]);
-  const usedNames = new Set([...bestsellerNames, ...deals.items.map((item) => shelfName(item.name))]);
+  const usedIds = new Set([...bestsellerIds, ...deals.map((item) => item.id)]);
+  const usedNames = new Set([...bestsellerNames, ...deals.map((item) => shelfName(item.name))]);
   const arrivals = pickFlaggedShelf(
     catalog,
     (item) => Boolean(item.is_new_arrival),
@@ -166,8 +156,8 @@ export default async function Home() {
       <CustomCakesSection />
       <div className="home-reveal">
         <BestsellerScroller items={bestsellers.items} viewAllHref={bestsellers.href} />
-        <BestsellerScroller title="New Arrivals" tone="new" items={arrivals.items} viewAllHref={arrivals.href} />
-        <BestsellerScroller title="Website Special Deals" tone="deal" items={deals.items} viewAllHref="/deals" />
+        <BestsellerScroller title="New Arrivals" tone="new" items={arrivals} viewAllHref="/new-arrivals" />
+        <BestsellerScroller title="Website Special Deals" tone="deal" items={deals} viewAllHref="/deals" />
       </div>
       <LoosePacksHomeBanner />
       <div className="home-reveal">
