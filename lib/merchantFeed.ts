@@ -2,7 +2,7 @@ import { menuScopedCache } from "@/lib/menuScope";
 import gtinData from "@/data/pos-gtins.json";
 import { loadSearchCatalog } from "@/lib/searchCatalog";
 import { buildBrandIndex } from "@/lib/catalogBrand";
-import { SITE_BRAND, SITE_CITY, SITE_NAME } from "@/lib/site";
+import { SITE_BRAND, SITE_NAME } from "@/lib/site";
 import { isOwnProduct } from "@/lib/ownProduct";
 import type { MenuItem } from "@/lib/types";
 
@@ -113,7 +113,7 @@ export function feedDescription(item: MenuItem, title: string, section: string, 
   if (own && own.toLowerCase() !== item.name.trim().toLowerCase()) return own;
   const kind = KIND[section] ?? "item";
   const made = isOwnProduct(item, section) ? `made by ${SITE_NAME}` : brand && brand !== SITE_BRAND ? `by ${brand}` : "";
-  return `${title}: ${kind}${made ? ` ${made}` : ""}. Category: ${productType}. Available at ${SITE_NAME}, Shahi Road, ${SITE_CITY}, with home delivery in ${SITE_CITY}.`;
+  return `${title}: ${kind}${made ? ` ${made}` : ""}. Category: ${productType}. Available at ${SITE_NAME}.`;
 }
 
 export function feedProductType(value: string) {

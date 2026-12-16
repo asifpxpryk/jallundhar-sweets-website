@@ -1,4 +1,4 @@
-import { OG_IMAGE, SITE_BRAND, SITE_CITY, SITE_NAME, SITE_PHONE_DISPLAY, SITE_URL } from "@/lib/site";
+import { OG_IMAGE, SITE_BRAND, SITE_NAME, SITE_PHONE_DISPLAY, SITE_URL } from "@/lib/site";
 import type { MenuItem } from "@/lib/types";
 import generatedDescriptions from "@/data/product-descriptions.json";
 import { isOwnProduct } from "@/lib/ownProduct";
@@ -148,12 +148,12 @@ const SECTION_PHRASE: Record<string, string> = {
   celebrations: "celebration gift",
 };
 
-/** "Akhroti Sohan Halwa 1 kg – Rs. 2,100 | Jallundhar Sweets Rahim Yar Khan" */
+/** "Akhroti Sohan Halwa 1 kg – Rs. 2,100 | Jallundhar Sweets" (no city: the site serves all of Pakistan) */
 export function productTitle(item: MenuItem) {
   const { price } = displayOffer(item);
   const name = item.name.replace(/ — /g, " ");
   const pricePart = price > 0 ? ` – Rs. ${Math.round(price).toLocaleString("en-US")}` : "";
-  return `${name}${pricePart} | ${SITE_BRAND} ${SITE_CITY}`;
+  return `${name}${pricePart} | ${SITE_BRAND}`;
 }
 
 /** Shop-written description, else the reviewed generated one (data/product-descriptions.json), else a short template (structured data only). */
@@ -167,7 +167,7 @@ export function productDescription(item: MenuItem, sectionSlug?: string) {
   const pricePart = price > 0 ? ` for ${formatRs(price)}` : "";
   // "from Jallundhar" only for what we make; other companies' products are sold "at" the shop.
   const where = sectionSlug && isOwnProduct(item, sectionSlug) ? "from" : "at";
-  return `${item.name}${pricePart} – ${kind} ${where} ${SITE_NAME}, Shahi Road, ${SITE_CITY}.`;
+  return `${item.name}${pricePart} – ${kind} ${where} ${SITE_NAME}.`;
 }
 
 /** Text shown on the product page: shop-written, else the generated one; nothing for anything else. */
@@ -191,7 +191,7 @@ export function productMetaDescription(item: MenuItem, sectionSlug?: string) {
   const { price } = displayOffer(item);
   const name = item.name.replace(/ — /g, " ");
   const pricePart = price > 0 ? ` – Rs. ${Math.round(price).toLocaleString("en-US")}` : "";
-  return clampText(`${name}${pricePart} at ${SITE_NAME}, Shahi Road, ${SITE_CITY}.`);
+  return clampText(`${name}${pricePart} at ${SITE_NAME}. Order online or on WhatsApp.`);
 }
 
 type SectionSeo = { title: string; description: string };
@@ -386,7 +386,7 @@ export function nonAlcoholicOverride(item: Pick<MenuItem, "name" | "description"
   const lead = isMalt
     ? "Non-alcoholic (0.0% alcohol) malt beverage. Contains no alcohol – a carbonated malt-flavoured soft drink."
     : "Non-alcoholic (0.0% alcohol) soft drink. Contains no alcohol.";
-  const description = `${lead} ${title}. Sold by ${SITE_NAME}, Shahi Road, ${SITE_CITY}. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`;
+  const description = `${lead} ${title}. Sold by ${SITE_NAME}. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`;
   // Another company's drink: never branded as ours. Unknown maker -> null, so the usual brand lookup decides.
   const brand = /^murree\b/i.test(title) ? "Murree" : /^barbican\b/i.test(title) ? "Barbican" : null;
   return {

@@ -5,6 +5,7 @@
 // Jallundhar's own products (sweets, bakery, snack counter, listed dairy: data/own-products.json) get the shop's own
 // warm wording ("our", "finest", "premium", "best taste"). Everything else is another company's product that the shop
 // only sells: it is described as available at Jallundhar, never as "ours" or "from Jallundhar".
+// The site serves all of Pakistan: no city or street in a description.
 // No ingredient or health claims (desi ghee, sugar-free) and no size line.
 import fs from "node:fs";
 import path from "node:path";
@@ -53,7 +54,6 @@ function isOwn(row) {
 }
 
 const SHOP = "Jallundhar Sweets & Bakers";
-const PLACE = "Shahi Road, Rahim Yar Khan";
 
 const AISLE_LABEL = {
   special: "special sweets",
@@ -159,9 +159,9 @@ function describeSold(row, name) {
   const shelf = row.aisle ? aisleLabel(row.aisle) : row.section === "beverage" ? "drinks" : row.section === "dairy" ? "dairy" : null;
   const where = shelf ? `the ${shelf} section at ${SHOP}` : SHOP;
   return pick(row.id, [
-    `${name}, available at ${SHOP}, ${PLACE}.`,
-    `Find ${name} in ${where}, ${PLACE}. Home delivery available in Rahim Yar Khan.`,
-    `${name} is sold at ${SHOP}, ${PLACE}. Order online or on WhatsApp.`,
+    `${name}, available at ${SHOP}. Order it online or on WhatsApp.`,
+    `Find ${name} in ${where}. Order online or on WhatsApp.`,
+    `${name} is sold at ${SHOP}. Order online or on WhatsApp.`,
   ]);
 }
 
@@ -172,29 +172,29 @@ function describe(row) {
     case "sweets": {
       const kind = SWEETS_MANY[row.aisle] ?? "traditional sweets";
       return pick(row.id, [
-        `${name} from ${SHOP} is one of our premium ${kind}, with the finest taste. A Rahim Yar Khan favourite since 1959.`,
-        `Enjoy the best taste of ${name}, one of our finest ${kind}. Made the Jallundhar way at ${SHOP}, ${PLACE}.`,
+        `${name} from ${SHOP} is one of our premium ${kind}, with the finest taste. Made the Jallundhar way since 1959.`,
+        `Enjoy the best taste of ${name}, one of our finest ${kind}. Made the Jallundhar way at ${SHOP}.`,
         `${name} is one of the premium ${kind} from ${SHOP}, loved for its rich, authentic taste. Perfect for family, guests and celebrations.`,
       ]);
     }
     case "bakery": {
       const one = BAKERY_ONE[row.aisle];
       return pick(row.id, [
-        `${name}, fresh from the ${SHOP} bakery. A premium ${one ?? "bake"}, made for the best taste every day on ${PLACE}.`,
-        `Freshly baked ${name} from our bakery, made with care for the best taste. A premium pick from our ${one ? `${one} range` : "bakery"} in Rahim Yar Khan.`,
+        `${name}, fresh from the ${SHOP} bakery. A premium ${one ?? "bake"}, made for the best taste every day.`,
+        `Freshly baked ${name} from our bakery, made with care for the best taste. A premium pick from our ${one ? `${one} range` : "bakery"}.`,
         `${name} is a premium ${one ?? "bake"} from ${SHOP}, baked fresh for the best taste with your tea, breakfast or celebrations.`,
       ]);
     }
     case "snacks":
       return pick(row.id, [
-        `${name}, made fresh at the ${SHOP} snack counter for the best taste. A favourite on ${PLACE}.`,
+        `${name}, made fresh at the ${SHOP} snack counter for the best taste.`,
         `Enjoy hot and tasty ${name} from ${SHOP}, prepared fresh with our finest recipe.`,
         `${name} from ${SHOP}: a premium snack with the best taste, perfect for tea time.`,
       ]);
     case "dairy":
       return pick(row.id, [
         `${name}: our own fresh dairy from ${SHOP}, made for the best taste.`,
-        `Fresh ${name}, made by ${SHOP}, ${PLACE}.`,
+        `Fresh ${name}, made by ${SHOP}.`,
         `${name} from ${SHOP}, our own dairy for your daily kitchen needs.`,
       ]);
     default:
