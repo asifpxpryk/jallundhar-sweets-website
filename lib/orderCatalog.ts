@@ -2,6 +2,7 @@
 import { productLine } from "@/lib/cartLine";
 import { kitchenLineId, kitchenLineName, visibleKitchenGroups, type KitchenGroup } from "@/lib/liveKitchen";
 import { loadKitchenConfig } from "@/lib/liveKitchenStore";
+import { extraSizeFor, parseSizeLineId } from "@/lib/itemSizes";
 import type { CatalogPrice } from "@/lib/orderPricing";
 import { posPreviewPrice } from "@/lib/posBeveragePrice";
 import { loadProduct } from "@/lib/product";
@@ -21,6 +22,21 @@ function menuEntry(item: MenuItem): CatalogPrice {
     prices: validPrices([line.price, Number(item.price), posPreviewPrice(item.name) ?? Number.NaN]),
     available: item.is_available !== false && !item.preview_only,
     weighable,
+  };
+}
+
+/** An extra size of a product (lib/itemSizes): sold at its own price while the product is sold. */
+async function sizeEntry(id: string): Promise<CatalogPrice | null> {
+  const parsed = parseSizeLineId(id);
+  if (!parsed) return null;
+  const found = await loadProduct(parsed.itemId);
+  const size = found ? extraSizeFor(found.item, id) : null;
+  if (!found || !size) return null;
+  return {
+    name: productLine(found.item, size).name,
+    prices: [size.price],
+    available: found.item.is_available !== false && !found.item.preview_only,
+    weighable: false,
   };
 }
 
@@ -49,6 +65,7 @@ export async function loadOrderCatalog(ids: string[]): Promise<Map<string, Catal
     ids.map(async (id): Promise<[string, CatalogPrice | null]> => {
       const fromKitchen = kitchen.get(id);
       if (fromKitchen) return [id, fromKitchen];
+      if (parseSizeLineId(id)) return [id, await sizeEntry(id)];
       const found = await loadProduct(id);
       return [id, found ? menuEntry(found.item) : null];
     })

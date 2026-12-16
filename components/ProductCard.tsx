@@ -5,6 +5,7 @@ import { customerProductName } from "@/lib/productName";
 import { productHref as buildProductHref } from "@/lib/productSlug";
 import { orderUnit } from "@/lib/priceUnit";
 import { isWeighedSweet, lineAmountLabel } from "@/lib/sweetWeight";
+import { sizeChoices } from "@/lib/itemSizes";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import type { MenuItem } from "@/lib/types";
@@ -15,6 +16,7 @@ import { isSectionSlug, assignSection } from "@/lib/sections";
 import ProductImage from "./ProductImage";
 import ProductQuantity from "./ProductQuantity";
 import PlacementFields from "@/app/admin/PlacementFields";
+import SizeFields from "@/app/admin/SizeFields";
 import { withCompressedPhoto } from "@/lib/compressImage";
 
 /** Marks the fields the shop POS controls on a linked item. */
@@ -55,13 +57,17 @@ export default function ProductCard({
   const { lines } = useCart();
   const productHref =
     !isNew && !item.preview_only ? buildProductHref(item) : null;
-  const variants = item.variants;
+  // Extra sizes (lib/itemSizes) are chips for shoppers; the admin editor edits them in its Sizes box instead.
+  const sizeOptions = isAdmin || isNew ? [] : sizeChoices(item);
+  const variants = item.variants?.length ? item.variants : sizeOptions.length ? sizeOptions : undefined;
   const defaultVariant =
     variants?.find((v) => v.label === "Medium") ??
     variants?.find((v) => v.label === "Full") ??
     variants?.[0];
   const [selectedId, setSelectedId] = useState(defaultVariant?.id ?? item.id);
-  const selected = variants?.find((v) => v.id === selectedId);
+  const picked = variants?.find((v) => v.id === selectedId);
+  // The product's own size is the product itself: its price, deal and cart line stay as they are.
+  const selected = picked && sizeOptions.length > 0 && picked.id === item.id ? undefined : picked;
   const lineId = selected?.id ?? item.id;
   const cartLine = lines.find((entry) => entry.id === lineId);
   const cartQty = cartLine?.quantity ?? 0;
@@ -72,10 +78,10 @@ export default function ProductCard({
   const showSale = sale != null;
   const off = sale != null ? percentOff(price, sale) : null;
   const shownName = customerProductName(
-    selected ? `${item.name} (${selected.label})` : item.name,
+    picked ? `${item.name} (${picked.label})` : item.name,
     aisleSection || item.category_id
   );
-  const unit = !selected && isWeighedSweet(item) ? "1 kg" : orderUnit(selected ? `${item.name} ${selected.label}` : item.name);
+  const unit = !selected && isWeighedSweet(item) ? "1 kg" : orderUnit(picked ? `${item.name} ${picked.label}` : item.name);
   // "600 ml" and "600ml" are the same size: no chip when the name already says it.
   const squash = (text: string) => text.toLowerCase().replace(/[\s.]+/g, "");
   const unitInName = Boolean(unit && squash(shownName).includes(squash(unit)));
@@ -360,6 +366,7 @@ export default function ProductCard({
                 className="mt-0.5 w-full rounded-lg border border-gold-200 px-2 py-1 text-sm"
               />
             </label>
+            {!isNew ? <SizeFields item={item} compact /> : null}
             <button
               type="submit"
               disabled={status === "saving"}

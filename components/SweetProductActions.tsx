@@ -9,6 +9,7 @@ import { ONE_KG_STEPS, isWeighedSweet, weighedCartLine } from "@/lib/sweetWeight
 import type { MenuItem } from "@/lib/types";
 import { useCart } from "./CartContext";
 import { productLine } from "@/lib/cartLine";
+import { sizeChoices } from "@/lib/itemSizes";
 import ProductQuantity from "./ProductQuantity";
 
 export default function SweetProductActions({
@@ -17,23 +18,27 @@ export default function SweetProductActions({
   item: MenuItem;
 }) {
   const { setLine, addMany, lines, openCheckout } = useCart();
-  const variants = item.variants;
+  // A size group (pizza) lists its sizes; a product with extra sizes lists its own size first.
+  const sizeOptions = sizeChoices(item);
+  const variants = item.variants?.length ? item.variants : sizeOptions.length ? sizeOptions : undefined;
   const defaultVariant =
     variants?.find((variant) => variant.label === "Medium") ??
     variants?.find((variant) => variant.label === "Full") ??
     variants?.[0];
   const [selectedId, setSelectedId] = useState(defaultVariant?.id ?? item.id);
-  const selected = variants?.find((variant) => variant.id === selectedId);
+  const picked = variants?.find((variant) => variant.id === selectedId);
+  // The product's own size is the product itself: its price, deal and cart line stay as they are.
+  const selected = picked && sizeOptions.length > 0 && picked.id === item.id ? undefined : picked;
   const price = selected?.price ?? item.price;
   const sale = selected ? null : dealShown(item, price).sale;
   const showSale = sale != null;
   const off = sale != null ? percentOff(price, sale) : null;
   const shownName = customerProductName(
-    selected ? `${item.name} (${selected.label})` : item.name,
+    picked ? `${item.name} (${picked.label})` : item.name,
     item.category_id
   );
   const weighed = !selected && isWeighedSweet(item);
-  const unit = weighed ? "1 kg" : orderUnit(selected ? `${item.name} ${selected.label}` : item.name);
+  const unit = weighed ? "1 kg" : orderUnit(picked ? `${item.name} ${picked.label}` : item.name);
   const unitInName = Boolean(unit && shownName.includes(`— ${unit}`));
   const inStock = selected ? selected.is_available !== false : item.is_available !== false;
   const line = productLine(item, selected);

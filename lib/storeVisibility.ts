@@ -20,6 +20,7 @@ import {
 } from "@/lib/categoryCatalog";
 import fallback from "@/data/store-visibility.json";
 import { parseShopExteriorText, type ShopExteriorText } from "@/lib/shopExteriorBanner";
+import { parseItemSizes, sizeFields, withItemSizes, type ItemSizes } from "@/lib/itemSizes";
 
 export type { CategoryKind, CustomCategory };
 
@@ -31,6 +32,8 @@ export type StoreVisibility = {
   newArrivalIds: string[];
   dealIds: string[];
   dealLabels: Record<string, string>;
+  /** Extra sizes per product id (see lib/itemSizes). */
+  itemSizes: Record<string, ItemSizes>;
   itemAisleKeys: Record<string, string>;
   categoryNames: Record<string, string>;
   categoryImages: Record<string, string>;
@@ -64,6 +67,7 @@ export type HomeShelf = {
   newArrivalIds: string[];
   dealIds: string[];
   dealLabels: Record<string, string>;
+  itemSizes?: Record<string, ItemSizes>;
 };
 
 export const EMPTY_HOME_SHELF: HomeShelf = {
@@ -77,6 +81,7 @@ export function homeShelf(vis: HomeShelf): HomeShelf {
     newArrivalIds: vis.newArrivalIds,
     dealIds: vis.dealIds,
     dealLabels: vis.dealLabels,
+    itemSizes: vis.itemSizes,
   };
 }
 
@@ -92,7 +97,8 @@ export function shelfFlagsFor(ids: string[], shelf: HomeShelf) {
     if (deals.has(id)) is_deal = true;
     if (!deal_label && shelf.dealLabels[id]) deal_label = shelf.dealLabels[id];
   }
-  return { is_new_arrival, is_deal, deal_label: is_deal ? deal_label : "" };
+  // Extra sizes belong to the product itself (the first id), never to a size group's members.
+  return { is_new_arrival, is_deal, deal_label: is_deal ? deal_label : "", ...sizeFields(ids[0] ?? "", shelf.itemSizes) };
 }
 
 function parseDealLabels(raw: unknown): Record<string, string> {
@@ -135,6 +141,7 @@ function parseVisibility(raw: unknown): StoreVisibility {
     newArrivalIds: [...asSet(data.newArrivalIds ?? [])],
     dealIds: [...asSet(data.dealIds ?? [])],
     dealLabels: parseDealLabels(data.dealLabels),
+    itemSizes: parseItemSizes(data.itemSizes),
     itemAisleKeys: parseAisleKeys(data.itemAisleKeys),
     categoryNames: parseCategoryMap(data.categoryNames),
     categoryImages: parseCategoryImages(data.categoryImages),
@@ -194,6 +201,7 @@ function applyRows(base: StoreVisibility, rows: VisibilityRow[]): StoreVisibilit
     newArrivalIds: [...asSet(base.newArrivalIds)],
     dealIds: [...asSet(base.dealIds)],
     dealLabels: { ...base.dealLabels },
+    itemSizes: { ...base.itemSizes },
     itemAisleKeys: { ...base.itemAisleKeys },
     categoryNames: { ...base.categoryNames },
     categoryImages: { ...base.categoryImages },
@@ -246,6 +254,7 @@ export function visibilityPayload(vis: StoreVisibility) {
     newArrivalIds: vis.newArrivalIds,
     dealIds: vis.dealIds,
     dealLabels: vis.dealLabels,
+    itemSizes: vis.itemSizes,
     itemAisleKeys: vis.itemAisleKeys,
     categoryNames: vis.categoryNames,
     categoryImages: vis.categoryImages,
@@ -298,6 +307,7 @@ async function loadStoreVisibilityFresh(): Promise<StoreVisibility> {
       newArrivalIds: [...asSet([...base.newArrivalIds, ...config.newArrivalIds])],
       dealIds: [...asSet([...base.dealIds, ...config.dealIds])],
       dealLabels: { ...base.dealLabels, ...config.dealLabels },
+      itemSizes: { ...base.itemSizes, ...config.itemSizes },
       itemAisleKeys: { ...base.itemAisleKeys, ...config.itemAisleKeys },
       categoryNames: { ...base.categoryNames, ...config.categoryNames },
       categoryImages: { ...base.categoryImages, ...config.categoryImages },
@@ -313,14 +323,14 @@ async function loadStoreVisibilityFresh(): Promise<StoreVisibility> {
 
 const loadStoreVisibilityWeekly = unstable_cache(
   loadStoreVisibilityUncached,
-  ["jallundhar-store-visibility-v11"],
+  ["jallundhar-store-visibility-v12"],
   { revalidate: 604800, tags: ["store-visibility"] }
 );
 
 /** Product pages keep their copy longer, so reading it doesn't shorten their own lifetime (see menuScope.ts). */
 const loadStoreVisibilityForProductPages = unstable_cache(
   loadStoreVisibilityUncached,
-  ["jallundhar-store-visibility-v11-product-pages", BUILD_ID],
+  ["jallundhar-store-visibility-v12-product-pages", BUILD_ID],
   { revalidate: PRODUCT_PAGE_SECONDS, tags: ["store-visibility"] }
 );
 
@@ -413,6 +423,10 @@ export function applyDealToggle(vis: StoreVisibility, id: string, on: boolean, l
     delete labels[id];
   }
   return { ...vis, dealIds: [...ids], dealLabels: labels };
+}
+
+export function applyItemSizes(vis: StoreVisibility, id: string, sizes: ItemSizes | null): StoreVisibility {
+  return { ...vis, itemSizes: withItemSizes(vis.itemSizes, id, sizes) };
 }
 
 export function applyItemPlacement(vis: StoreVisibility, ids: string[], placement: string): StoreVisibility {

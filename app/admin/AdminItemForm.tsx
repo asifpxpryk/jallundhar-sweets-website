@@ -6,6 +6,7 @@ import type { MenuItem } from "@/lib/types";
 import { saveMenuItem } from "./actions";
 import PhotoPicker from "./PhotoPicker";
 import PlacementFields from "./PlacementFields";
+import SizeFields from "./SizeFields";
 import { withCompressedPhoto } from "@/lib/compressImage";
 import { defaultPlacementKey, parsePlacement } from "@/lib/itemPlacement";
 
@@ -92,6 +93,9 @@ export default function AdminItemForm({
           className="mt-1 w-full rounded-xl border border-gold-200 px-3 py-2"
         />
       </label>
+      <div className="grid gap-3 sm:col-span-3 sm:grid-cols-2">
+        <SizeFields item={item} />
+      </div>
       <div className="flex flex-col gap-4 sm:col-span-3 sm:flex-row sm:items-stretch">
         <div className="shrink-0">
           <PhotoPicker currentUrl={item.image_url} />

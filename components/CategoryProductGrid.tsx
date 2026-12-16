@@ -9,6 +9,7 @@ import { buildBrandIndex } from "@/lib/catalogBrand";
 import { hasCatalogPhoto, keepsComingSoonCards } from "@/lib/catalogPhoto";
 import { matchesSearch, searchWords } from "@/lib/searchMatch";
 import type { MenuCategory, MenuItem } from "@/lib/types";
+import { sizesText } from "@/lib/itemSizes";
 
 const PAGE_SIZE = 24;
 
@@ -316,7 +317,7 @@ export default function CategoryProductGrid({
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {shown.map((item, index) => (
             <ProductCard
-              key={`${item.id}-${item.is_hidden ? "h" : "v"}-${item.is_bestseller ? "b" : "n"}-${item.is_new_arrival ? "a" : "x"}-${item.is_deal ? "d" : "x"}-${item.deal_label ?? ""}`}
+              key={`${item.id}-${item.is_hidden ? "h" : "v"}-${item.is_bestseller ? "b" : "n"}-${item.is_new_arrival ? "a" : "x"}-${item.is_deal ? "d" : "x"}-${item.deal_label ?? ""}-${sizesText(item.sizes)}`}
               item={item}
               priority={index < 4}
               onSaved={isAdmin ? loadAdminCatalog : undefined}
