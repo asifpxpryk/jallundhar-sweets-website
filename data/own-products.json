@@ -1,0 +1,6 @@
+{
+  "_about": "Which products Jallundhar Sweets & Bakers makes itself. Only these get 'our' / 'from Jallundhar' wording and the Jallundhar brand; everything else is another company's product that the shop sells. Used by lib/ownProduct.ts and scripts/generate-descriptions.mjs.",
+  "ownSections": ["sweets", "bakery", "snacks"],
+  "ownDairyIds": [],
+  "outsideBrandWords": ["dawn"]
+}

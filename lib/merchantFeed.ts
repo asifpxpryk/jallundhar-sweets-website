@@ -3,6 +3,7 @@ import gtinData from "@/data/pos-gtins.json";
 import { loadSearchCatalog } from "@/lib/searchCatalog";
 import { buildBrandIndex } from "@/lib/catalogBrand";
 import { SITE_BRAND, SITE_CITY, SITE_NAME } from "@/lib/site";
+import { isOwnProduct } from "@/lib/ownProduct";
 import type { MenuItem } from "@/lib/types";
 
 /** Feed-only helpers (Merchant Center). Site names, prices and pages are not affected. */
@@ -14,9 +15,7 @@ export function feedGtin(id: string): string | null {
   return GTINS[id] ?? null;
 }
 
-const OWN_SECTIONS = new Set(["sweets", "bakery", "snacks", "dairy"]);
-
-/** Brand: ours only for own sections; otherwise explicit company or a brand detected from the aisle's names. */
+/** Brand: the real maker if known, ours only for what we make ourselves, otherwise a brand detected from the aisle's names. */
 export function makeFeedBrand(items: { item: MenuItem; section: string; aisle: string }[]) {
   const groups = new Map<string, MenuItem[]>();
   for (const entry of items) {
@@ -25,9 +24,9 @@ export function makeFeedBrand(items: { item: MenuItem; section: string; aisle: s
   }
   const indexes = new Map([...groups].map(([key, list]) => [key, buildBrandIndex(list)]));
   return (item: MenuItem, section: string, aisle: string): string | null => {
-    if (OWN_SECTIONS.has(section)) return SITE_BRAND;
     const company = item.company?.trim();
     if (company && !/other|unbranded/i.test(company)) return company;
+    if (isOwnProduct(item, section)) return SITE_BRAND;
     const index = indexes.get(`${section}:${aisle}`);
     const brand = index?.choiceFor(item);
     return brand && !/other/i.test(brand) ? brand : null;
@@ -113,7 +112,7 @@ export function feedDescription(item: MenuItem, title: string, section: string, 
   const own = item.description?.replace(/\s+/g, " ").trim();
   if (own && own.toLowerCase() !== item.name.trim().toLowerCase()) return own;
   const kind = KIND[section] ?? "item";
-  const made = OWN_SECTIONS.has(section) ? `made by ${SITE_NAME}` : brand ? `by ${brand}` : "";
+  const made = isOwnProduct(item, section) ? `made by ${SITE_NAME}` : brand && brand !== SITE_BRAND ? `by ${brand}` : "";
   return `${title}: ${kind}${made ? ` ${made}` : ""}. Category: ${productType}. Available at ${SITE_NAME}, Shahi Road, ${SITE_CITY}, with home delivery in ${SITE_CITY}.`;
 }
 
