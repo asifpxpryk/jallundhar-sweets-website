@@ -1,6 +1,6 @@
 // Jallundhar service worker: network first, cache only as an offline fallback.
 // Bump CACHE_NAME whenever this file changes so old caches are cleared on activate.
-const CACHE_NAME = "jallundhar-v7";
+const CACHE_NAME = "jallundhar-v8";
 const APP_SHELL = ["/", "/manifest.json", "/logo.png", "/pwa/icon-192.png", "/pwa/icon-512.png"];
 
 // Paths that must always come straight from the network (live data, admin, orders).
@@ -49,8 +49,10 @@ self.addEventListener("fetch", (event) => {
   if (url.searchParams.has("_rsc") || request.headers.get("RSC") === "1") return;
 
   if (request.mode === "navigate") {
+    // "no-cache": always ask the server, never reuse the browser's own saved page. A saved page from an
+    // older deploy asks for that build's JS files, which are gone after a deploy, and the page breaks.
     event.respondWith(
-      fetch(request).catch(async () => (await caches.match("/")) || offlineResponse())
+      fetch(request, { cache: "no-cache" }).catch(async () => (await caches.match("/")) || offlineResponse())
     );
     return;
   }

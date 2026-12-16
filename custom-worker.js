@@ -2,6 +2,7 @@
 import openNext from "./.open-next/worker.js";
 import { isJunkPath } from "./lib/junkPath.ts";
 import { staleSince, tooStaleToServe } from "./lib/staleCopy.ts";
+import { browserCacheControl } from "./lib/browserCache.ts";
 
 export { DOQueueHandler } from "./.open-next/worker.js";
 
@@ -306,9 +307,21 @@ export default {
     if ((request.method === "GET" || request.method === "HEAD") && isJunkPath(url.pathname)) {
       return new Response("Not found", { status: 404, headers: { "cache-control": "public, max-age=300" } });
     }
-    return withR2Photos(await handlePage(request, env, ctx, url));
+    return forBrowser(await withR2Photos(await handlePage(request, env, ctx, url)));
   },
 };
+
+/**
+ * The browser must not reuse a page from an older deploy (see lib/browserCache.ts). Runs after the
+ * edge copies are made, so Cloudflare's cache still gets the original s-maxage.
+ */
+function forBrowser(response) {
+  const cacheControl = browserCacheControl(response.headers.get("cache-control"));
+  if (!cacheControl) return response;
+  const out = new Response(response.body, response);
+  out.headers.set("cache-control", cacheControl);
+  return out;
+}
 
 async function handlePage(request, env, ctx, url) {
   {
