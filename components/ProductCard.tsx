@@ -18,6 +18,7 @@ import ProductQuantity from "./ProductQuantity";
 import PlacementFields from "@/app/admin/PlacementFields";
 import SizeFields from "@/app/admin/SizeFields";
 import { withCompressedPhoto } from "@/lib/compressImage";
+import PosLockNote, { POS_LOCK_HINT, POS_LOCKED_INPUT } from "./PosLockNote";
 
 /** Marks the fields the shop POS controls on a linked item. */
 function PosTag() {
@@ -298,7 +299,9 @@ export default function ProductCard({
                 placeholder="0"
                 required={isNew}
                 readOnly={posLocked}
-                className={`mt-0.5 w-full rounded-lg border border-gold-200 px-2 py-1 text-sm ${posLocked ? "bg-gold-50 text-maroon-700/70" : ""}`}
+                aria-readonly={posLocked}
+                title={posLocked ? POS_LOCK_HINT : undefined}
+                className={`mt-0.5 w-full rounded-lg border border-gold-200 px-2 py-1 text-sm ${posLocked ? POS_LOCKED_INPUT : ""}`}
               />
             </label>
             <PlacementFields
@@ -356,6 +359,7 @@ export default function ProductCard({
                 Deal
               </label>
             </div>
+            {posLocked ? <PosLockNote compact /> : null}
             <label className="mt-2 block text-[11px] text-maroon-800">
               Deal line
               <input
