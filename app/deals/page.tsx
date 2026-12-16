@@ -1,6 +1,6 @@
 import ShelfPage from "@/components/ShelfPage";
-import { activePosDeal } from "@/lib/posDeal";
 import { loadShelfItems } from "@/lib/shelfItems";
+import { hasDeal } from "@/lib/shelfRules";
 
 export const revalidate = 604800;
 
@@ -13,7 +13,7 @@ export const metadata = {
 
 /** Every product on deal: a website deal or a running shop offer. */
 export default async function DealsPage() {
-  const items = await loadShelfItems((item) => Boolean(item.is_deal) || activePosDeal(item) !== null);
+  const items = await loadShelfItems((item) => hasDeal(item));
   return (
     <ShelfPage
       title="Website Special Deals"
