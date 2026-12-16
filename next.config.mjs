@@ -1,9 +1,19 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildVersion } from "./build-tools/build-version.mjs";
+
+// Counted once per build; lib/site-version.ts reads these.
+const site = buildVersion(path.dirname(fileURLToPath(import.meta.url)));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   env: {
     // One value per build: the product pages' snapshot of the menu is kept under it (lib/menuScope.ts).
     MENU_BUILD_ID: process.env.VERCEL_DEPLOYMENT_ID || String(Date.now()),
+    SITE_BUILD_VERSION: site.version,
+    SITE_PACKAGE_VERSION: site.packageVersion,
+    SITE_BUILD_COMMIT: site.commit,
   },
   images: {
     // Product and banner assets are already compressed. Serve them directly to

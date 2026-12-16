@@ -41,6 +41,10 @@ jobs:
 
       - uses: actions/checkout@v4
         if: steps.ready.outputs.ok == 'true'
+        with:
+          # Full commit list (no old file contents) so the build can count commits for the site version.
+          fetch-depth: 0
+          filter: blob:none
 
       - uses: actions/setup-node@v4
         if: steps.ready.outputs.ok == 'true'
