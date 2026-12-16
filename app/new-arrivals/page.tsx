@@ -1,5 +1,5 @@
 import ShelfPage from "@/components/ShelfPage";
-import { loadShelfItems } from "@/lib/shelfItems";
+import { loadNewArrivalItems } from "@/lib/shelfItems";
 
 export const revalidate = 604800;
 
@@ -10,9 +10,9 @@ export const metadata = {
   alternates: { canonical: "/new-arrivals" },
 };
 
-/** Every product ticked "New arrival" in the admin or the shop POS. */
+/** Every product ticked "New arrival" in the admin or the shop POS, except those on deal. */
 export default async function NewArrivalsPage() {
-  const items = await loadShelfItems((item) => Boolean(item.is_new_arrival));
+  const items = await loadNewArrivalItems();
   return (
     <ShelfPage
       title="New Arrivals"

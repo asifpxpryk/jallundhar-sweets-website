@@ -17,7 +17,7 @@ import { loadStoreVisibility } from "@/lib/storeVisibility";
 import { loadEmptySectionSlugs } from "@/lib/emptySections";
 import { hasCatalogPhoto } from "@/lib/catalogPhoto";
 import type { MenuCategory, MenuItem } from "@/lib/types";
-import { activePosDeal } from "@/lib/posDeal";
+import { dealNames, hasDeal, isNewArrival, shelfName } from "@/lib/shelfRules";
 
 export const revalidate = 604800;
 
@@ -79,10 +79,6 @@ function pickBestsellers(categories: MenuCategory[]): { items: MenuItem[]; href:
   return { items: picked.map((row) => row.item), href };
 }
 
-function shelfName(name: string) {
-  return name.toLowerCase().replace(/\s+/g, " ").trim();
-}
-
 function pickFlaggedShelf(
   categories: MenuCategory[],
   flag: (item: MenuItem) => boolean,
@@ -131,22 +127,13 @@ export default async function Home() {
   const bestsellers = pickBestsellers(catalog);
   const bestsellerIds = new Set(bestsellers.items.map((item) => item.id));
   const bestsellerNames = new Set(bestsellers.items.map((item) => shelfName(item.name)));
-  const deals = pickFlaggedShelf(
-    catalog,
-    (item) => Boolean(item.is_deal) || activePosDeal(item) !== null,
-    bestsellerIds,
-    bestsellerNames,
-    8
-  );
+  const now = Date.now();
+  const deals = pickFlaggedShelf(catalog, (item) => hasDeal(item, now), bestsellerIds, bestsellerNames, 12);
+  // Every item on deal stays off New Arrivals, not only the ones that fit in the deals row.
+  const onDeal = dealNames(catalog.flatMap((category) => category.items), now);
   const usedIds = new Set([...bestsellerIds, ...deals.map((item) => item.id)]);
   const usedNames = new Set([...bestsellerNames, ...deals.map((item) => shelfName(item.name))]);
-  const arrivals = pickFlaggedShelf(
-    catalog,
-    (item) => Boolean(item.is_new_arrival),
-    usedIds,
-    usedNames,
-    12
-  );
+  const arrivals = pickFlaggedShelf(catalog, (item) => isNewArrival(item, onDeal, now), usedIds, usedNames, 12);
 
   return (
     <>
