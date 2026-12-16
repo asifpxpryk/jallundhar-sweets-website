@@ -1,6 +1,7 @@
-import { OG_IMAGE, SITE_BRAND, SITE_CITY, SITE_NAME, SITE_PHONE_DISPLAY, SITE_URL } from "@/lib/site";
+import { OG_IMAGE, SITE_BRAND, SITE_NAME, SITE_PHONE_DISPLAY, SITE_URL } from "@/lib/site";
 import type { MenuItem } from "@/lib/types";
 import generatedDescriptions from "@/data/product-descriptions.json";
+import { isOwnProduct } from "@/lib/ownProduct";
 
 const GENERATED_DESCRIPTIONS = generatedDescriptions as Record<string, string>;
 
@@ -93,8 +94,6 @@ export function brandFor(item: Pick<MenuItem, "company">) {
 }
 
 
-/** Sections whose products we make ourselves (brand "Jallundhar Sweets" in structured data). */
-const OWN_BRAND_SECTIONS = new Set(["sweets", "bakery", "snacks"]);
 /** Our own perishable food (return policy: not returnable, see /return-policy). */
 const OWN_PERISHABLE_SECTIONS = new Set(["sweets", "bakery", "snacks", "dairy"]);
 
@@ -103,9 +102,9 @@ function explicitCompany(item: Pick<MenuItem, "company">) {
   return company && !/other|unbranded/i.test(company) ? company : null;
 }
 
-/** Brand for Product structured data: the real maker, ours for own sections, otherwise none. */
-export function schemaBrand(item: Pick<MenuItem, "company">, sectionSlug: string): string | null {
-  return explicitCompany(item) ?? (OWN_BRAND_SECTIONS.has(sectionSlug) ? SITE_BRAND : null);
+/** Brand for Product structured data: the real maker, ours only for what we make ourselves, otherwise none. */
+export function schemaBrand(item: Pick<MenuItem, "id" | "name" | "company">, sectionSlug: string): string | null {
+  return explicitCompany(item) ?? (isOwnProduct(item, sectionSlug) ? SITE_BRAND : null);
 }
 
 /** Offer-level MerchantReturnPolicy matching ${SITE_URL}/return-policy. */
@@ -149,12 +148,12 @@ const SECTION_PHRASE: Record<string, string> = {
   celebrations: "celebration gift",
 };
 
-/** "Akhroti Sohan Halwa 1 kg – Rs. 2,100 | Jallundhar Sweets Rahim Yar Khan" */
+/** "Akhroti Sohan Halwa 1 kg – Rs. 2,100 | Jallundhar Sweets" (no city: the site serves all of Pakistan) */
 export function productTitle(item: MenuItem) {
   const { price } = displayOffer(item);
   const name = item.name.replace(/ — /g, " ");
   const pricePart = price > 0 ? ` – Rs. ${Math.round(price).toLocaleString("en-US")}` : "";
-  return `${name}${pricePart} | ${SITE_BRAND} ${SITE_CITY}`;
+  return `${name}${pricePart} | ${SITE_BRAND}`;
 }
 
 /** Shop-written description, else the reviewed generated one (data/product-descriptions.json), else a short template (structured data only). */
@@ -166,7 +165,9 @@ export function productDescription(item: MenuItem, sectionSlug?: string) {
   const { price } = displayOffer(item);
   const kind = (sectionSlug && SECTION_PHRASE[sectionSlug]) || "item";
   const pricePart = price > 0 ? ` for ${formatRs(price)}` : "";
-  return `${item.name}${pricePart} – ${kind} from ${SITE_NAME}, Shahi Road, ${SITE_CITY}.`;
+  // "from Jallundhar" only for what we make; other companies' products are sold "at" the shop.
+  const where = sectionSlug && isOwnProduct(item, sectionSlug) ? "from" : "at";
+  return `${item.name}${pricePart} – ${kind} ${where} ${SITE_NAME}.`;
 }
 
 /** Text shown on the product page: shop-written, else the generated one; nothing for anything else. */
@@ -190,7 +191,7 @@ export function productMetaDescription(item: MenuItem, sectionSlug?: string) {
   const { price } = displayOffer(item);
   const name = item.name.replace(/ — /g, " ");
   const pricePart = price > 0 ? ` – Rs. ${Math.round(price).toLocaleString("en-US")}` : "";
-  return clampText(`${name}${pricePart} at ${SITE_NAME}, Shahi Road, ${SITE_CITY}.`);
+  return clampText(`${name}${pricePart} at ${SITE_NAME}. Order online or on WhatsApp.`);
 }
 
 type SectionSeo = { title: string; description: string };
@@ -214,17 +215,17 @@ const SECTION_SEO: Record<string, SectionSeo> = {
   dairy: {
     title: "Fresh Dairy in Rahim Yar Khan | Jallundhar Sweets & Bakers",
     description:
-      "Fresh yogurt, desi ghee, bread and dairy in Rahim Yar Khan from Jallundhar Sweets & Bakers, Shahi Road. Order online or on WhatsApp.",
+      "Fresh yogurt, desi ghee, bread and dairy in Rahim Yar Khan at Jallundhar Sweets & Bakers, Shahi Road. Order online or on WhatsApp.",
   },
   beverage: {
     title: "Cold Drinks, Juices & Beverages in Rahim Yar Khan | Jallundhar Sweets & Bakers",
     description:
-      "Soft drinks, juices, water, tea, coffee and energy drinks in Rahim Yar Khan from Jallundhar Sweets & Bakers, Shahi Road. Order online or on WhatsApp.",
+      "Soft drinks, juices, water, tea, coffee and energy drinks in Rahim Yar Khan at Jallundhar Sweets & Bakers, Shahi Road. Order online or on WhatsApp.",
   },
   general: {
     title: "General Store & Grocery in Rahim Yar Khan | Jallundhar Sweets & Bakers",
     description:
-      "Groceries, biscuits, chocolates, cooking essentials and household items in Rahim Yar Khan from Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
+      "Groceries, biscuits, chocolates, cooking essentials and household items in Rahim Yar Khan at Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
   },
   celebrations: {
     title: "Celebration Gift Boxes in Rahim Yar Khan | Jallundhar Sweets & Bakers",
@@ -237,7 +238,7 @@ export function sectionSeo(slug: string, name: string): SectionSeo {
   const seo = (
     SECTION_SEO[slug] ?? {
       title: `${name} in Rahim Yar Khan | ${SITE_NAME}`,
-      description: `Shop ${name.toLowerCase()} in Rahim Yar Khan from ${SITE_NAME}, Shahi Road. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
+      description: `Shop ${name.toLowerCase()} in Rahim Yar Khan at ${SITE_NAME}, Shahi Road. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
     }
   );
   return { ...seo, description: clampText(seo.description) };
@@ -263,7 +264,7 @@ function aisleSeoRaw(sectionSlug: string, sectionName: string, aisleName: string
   }
   return {
     title: `${aisleName} in Rahim Yar Khan – ${sectionName} | ${SITE_NAME}`,
-    description: `Shop ${aisleName.toLowerCase()} in Rahim Yar Khan from ${SITE_NAME}, Shahi Road. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
+    description: `Shop ${aisleName.toLowerCase()} in Rahim Yar Khan at ${SITE_NAME}, Shahi Road. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
   };
 }
 
@@ -353,7 +354,7 @@ const SAYS_NON_ALCOHOLIC = /non[- ]?alcoholic|alcohol[- ]free|0\.0\s*%|sparkling
 const NOT_A_DRINK_OF_CONCERN = /cocoa|chocolate|ovaltine|milo|horlicks|vinegar|porridge/i;
 const PACK_SIZE = /\s*,?\s*\b(?:can|bottle|pet|tin|\d+(?:\.\d+)?\s*(?:ml|ltr|litre|liter|l))\b/i;
 
-export type FeedOverride = { title: string; description: string; category: string; productType: string; brand: string };
+export type FeedOverride = { title: string; description: string; category: string; productType: string; brand: string | null };
 
 export function nonAlcoholicOverride(item: Pick<MenuItem, "name" | "description">, sectionSlug: string): FeedOverride | null {
   if (sectionSlug !== "beverage") return null;
@@ -385,8 +386,9 @@ export function nonAlcoholicOverride(item: Pick<MenuItem, "name" | "description"
   const lead = isMalt
     ? "Non-alcoholic (0.0% alcohol) malt beverage. Contains no alcohol – a carbonated malt-flavoured soft drink."
     : "Non-alcoholic (0.0% alcohol) soft drink. Contains no alcohol.";
-  const description = `${lead} ${title}. Sold by ${SITE_NAME}, Shahi Road, ${SITE_CITY}. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`;
-  const brand = /^murree\b/i.test(title) ? "Murree" : /^barbican\b/i.test(title) ? "Barbican" : SITE_BRAND;
+  const description = `${lead} ${title}. Sold by ${SITE_NAME}. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`;
+  // Another company's drink: never branded as ours. Unknown maker -> null, so the usual brand lookup decides.
+  const brand = /^murree\b/i.test(title) ? "Murree" : /^barbican\b/i.test(title) ? "Barbican" : null;
   return {
     title,
     description,

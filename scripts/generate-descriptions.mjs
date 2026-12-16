@@ -2,7 +2,10 @@
 // Usage: node scripts/generate-descriptions.mjs <catalog-dump.json | descriptions-review.csv>
 // The dump is { rows: [{ id, name, display, section, aisle, description }] } (from the dev-only slug dump route).
 // Output: data/product-descriptions.json (used by the site) and descriptions-review.csv (for review).
-// Uses the name and where it is sold, in the shop's own warm wording ("finest", "premium", "best taste").
+// Jallundhar's own products (sweets, bakery, snack counter, listed dairy: data/own-products.json) get the shop's own
+// warm wording ("our", "finest", "premium", "best taste"). Everything else is another company's product that the shop
+// only sells: it is described as available at Jallundhar, never as "ours" or "from Jallundhar".
+// The site serves all of Pakistan: no city or street in a description.
 // No ingredient or health claims (desi ghee, sugar-free) and no size line.
 import fs from "node:fs";
 import path from "node:path";
@@ -30,14 +33,27 @@ function parseCsv(text) {
   if (cell || row.length) { row.push(cell); lines.push(row); }
   const [head, ...body] = lines.filter((line) => line.length > 1);
   const col = (key) => head.indexOf(key);
-  return body.map((line) => ({ id: line[col("id")], section: line[col("section")], aisle: line[col("aisle")] || null, name: line[col("name")], display: line[col("name")] }));
+  return body.map((line) => ({ id: line[col("id")], section: line[col("section")], aisle: line[col("aisle")] || null, name: line[col("name")], display: line[col("name")], company: col("company") >= 0 ? line[col("company")] : undefined }));
 }
 // Input: the catalogue dump (JSON) or, to reword what is already there, descriptions-review.csv.
 const raw = fs.readFileSync(dumpPath, "utf8").replace(/^\uFEFF/, "");
 const rows = dumpPath.endsWith(".csv") ? parseCsv(raw) : JSON.parse(raw).rows;
 
+const own = JSON.parse(fs.readFileSync(path.join(root, "data", "own-products.json"), "utf8"));
+const OWN_SECTIONS = new Set(own.ownSections);
+const OWN_DAIRY_IDS = new Set(own.ownDairyIds);
+const OUTSIDE_BRAND_WORDS = new Set(own.outsideBrandWords.map((word) => word.toLowerCase()));
+// Same rule as lib/ownProduct.ts.
+function isOwn(row) {
+  const company = row.company?.trim();
+  if (company && !/other|unbranded/i.test(company)) return /jallundhar/i.test(company);
+  const first = String(row.display || row.name).trim().toLowerCase().split(/[^a-z0-9]+/)[0] ?? "";
+  if (OWN_SECTIONS.has(row.section)) return !OUTSIDE_BRAND_WORDS.has(first);
+  if (row.section === "dairy") return OWN_DAIRY_IDS.has(row.id);
+  return false;
+}
+
 const SHOP = "Jallundhar Sweets & Bakers";
-const PLACE = "Shahi Road, Rahim Yar Khan";
 
 const AISLE_LABEL = {
   special: "special sweets",
@@ -137,67 +153,52 @@ const SWEETS_MANY = {
   sugarfree: "sugar-free sweets",
   traditional: "traditional sweets",
 };
-// Aisles whose products are not eaten: no "taste" wording.
-const NON_FOOD = new Set(["personal-care", "baby-care", "pest-control"]);
+
+// Another company's product: where to buy it, nothing that says Jallundhar made it.
+function describeSold(row, name) {
+  const shelf = row.aisle ? aisleLabel(row.aisle) : row.section === "beverage" ? "drinks" : row.section === "dairy" ? "dairy" : null;
+  const where = shelf ? `the ${shelf} section at ${SHOP}` : SHOP;
+  return pick(row.id, [
+    `${name}, available at ${SHOP}. Order it online or on WhatsApp.`,
+    `Find ${name} in ${where}. Order online or on WhatsApp.`,
+    `${name} is sold at ${SHOP}. Order online or on WhatsApp.`,
+  ]);
+}
 
 function describe(row) {
   const name = tidyName(row.display || row.name);
+  if (!isOwn(row)) return describeSold(row, name);
   switch (row.section) {
     case "sweets": {
       const kind = SWEETS_MANY[row.aisle] ?? "traditional sweets";
       return pick(row.id, [
-        `${name} from ${SHOP} is one of our premium ${kind}, with the finest taste. A Rahim Yar Khan favourite since 1959.`,
-        `Enjoy the best taste of ${name}, one of our finest ${kind}. Made the Jallundhar way at ${SHOP}, ${PLACE}.`,
+        `${name} from ${SHOP} is one of our premium ${kind}, with the finest taste. Made the Jallundhar way since 1959.`,
+        `Enjoy the best taste of ${name}, one of our finest ${kind}. Made the Jallundhar way at ${SHOP}.`,
         `${name} is one of the premium ${kind} from ${SHOP}, loved for its rich, authentic taste. Perfect for family, guests and celebrations.`,
       ]);
     }
     case "bakery": {
       const one = BAKERY_ONE[row.aisle];
       return pick(row.id, [
-        `${name}, fresh from the ${SHOP} bakery. A premium ${one ?? "bake"}, made for the best taste every day on ${PLACE}.`,
-        `Freshly baked ${name} from our bakery, made with care for the best taste. A premium pick from our ${one ? `${one} range` : "bakery"} in Rahim Yar Khan.`,
+        `${name}, fresh from the ${SHOP} bakery. A premium ${one ?? "bake"}, made for the best taste every day.`,
+        `Freshly baked ${name} from our bakery, made with care for the best taste. A premium pick from our ${one ? `${one} range` : "bakery"}.`,
         `${name} is a premium ${one ?? "bake"} from ${SHOP}, baked fresh for the best taste with your tea, breakfast or celebrations.`,
       ]);
     }
     case "snacks":
       return pick(row.id, [
-        `${name}, made fresh at the ${SHOP} snack counter for the best taste. A favourite on ${PLACE}.`,
+        `${name}, made fresh at the ${SHOP} snack counter for the best taste.`,
         `Enjoy hot and tasty ${name} from ${SHOP}, prepared fresh with our finest recipe.`,
         `${name} from ${SHOP}: a premium snack with the best taste, perfect for tea time.`,
       ]);
-    case "dry-fruits":
-    case "masala-jaat": {
-      const kind = aisleLabel(row.section);
-      return pick(row.id, [
-        `${name}: premium ${kind} from ${SHOP}, selected for the finest quality and best taste.`,
-        `Choose the finest ${name} from ${SHOP}, ${PLACE}. Premium ${kind}, carefully selected.`,
-        `${name} from the ${kind} counter at ${SHOP}: premium quality for your kitchen, gifts and guests.`,
-      ]);
-    }
-    case "beverage":
-      return pick(row.id, [
-        `${name}, a refreshing drink from ${SHOP}, ${PLACE}.`,
-        `Refresh yourself with ${name}, available at ${SHOP}. Enjoy the best taste with every sip.`,
-        `${name} from ${SHOP}: a premium drink for meals, guests and celebrations.`,
-      ]);
     case "dairy":
       return pick(row.id, [
-        `${name}: premium dairy from ${SHOP}, kept fresh for the best taste.`,
-        `Fresh ${name} from the dairy section at ${SHOP}, ${PLACE}.`,
-        `${name} from ${SHOP}, a premium choice for your daily kitchen needs.`,
+        `${name}: our own fresh dairy from ${SHOP}, made for the best taste.`,
+        `Fresh ${name}, made by ${SHOP}.`,
+        `${name} from ${SHOP}, our own dairy for your daily kitchen needs.`,
       ]);
-    default: {
-      const where = row.aisle ? `our ${aisleLabel(row.aisle)} collection` : "our general store";
-      // Without an aisle we cannot tell food from household goods, so no taste wording either.
-      const food = Boolean(row.aisle) && !NON_FOOD.has(row.aisle);
-      return pick(row.id, [
-        `${name}: a premium pick from ${where}.`,
-        `Shop ${name}, one of the finest picks in ${where}.`,
-        food
-          ? `${name} from ${SHOP}: premium quality from ${where}, chosen for the best taste.`
-          : `${name} from ${SHOP}: premium quality for your home, from ${where}.`,
-      ]);
-    }
+    default:
+      return describeSold(row, name);
   }
 }
 
