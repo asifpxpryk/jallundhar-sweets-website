@@ -27,6 +27,8 @@ export type MenuItem = {
   preview_only?: boolean;
   image_is_illustrative?: boolean;
   variants?: { id: string; label: string; price: number; is_available?: boolean }[];
+  /** Extra sizes set in the admin panel (see lib/itemSizes): `base` names the product's own price. */
+  sizes?: { base: string; extra: { label: string; price: number }[] };
 };
 
 export type MenuCategory = {

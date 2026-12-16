@@ -17,6 +17,7 @@ import {
   applyDealToggle,
   applyNewArrivalToggle,
   applyItemPlacement,
+  applyItemSizes,
   applyVisibilityToggle,
   itemVisibilitySlug,
   loadStoreVisibilityUncached,
@@ -40,6 +41,7 @@ import { refreshStorefront } from "@/lib/storefrontRefresh";
 import { linkedMenuIds, posSafePayload } from "@/lib/posLink";
 import { storeProductPhoto } from "@/lib/storeProductPhoto";
 import { bannerOptions, bannerPageOptions } from "@/lib/bannerCatalog";
+import { cleanSizes, parseSizesText, type ItemSizes } from "@/lib/itemSizes";
 
 async function requireAdmin() {
   if (!(await isAdminSession())) {
@@ -49,6 +51,17 @@ async function requireAdmin() {
 
 function isMissingHiddenColumn(message: string) {
   return /is_hidden/i.test(message);
+}
+
+/**
+ * The Sizes boxes of an item form. `sizes` is left out when the form had no Sizes boxes, so a save
+ * from elsewhere keeps the sizes already set; null clears them.
+ */
+function readSizes(formData: FormData): { sizes?: ItemSizes | null; error: string } {
+  if (String(formData.get("sizes_field") || "") !== "1") return { error: "" };
+  const parsed = parseSizesText(String(formData.get("size_extra") || ""));
+  if (parsed.error) return { error: parsed.error };
+  return { sizes: cleanSizes(String(formData.get("size_base") || ""), parsed.sizes), error: "" };
 }
 
 function isMissingVisibilityTable(message: string) {
@@ -75,7 +88,7 @@ async function syncItemHiddenFlag(
   is_bestseller = false,
   catalogId = id,
   relatedIds: string[] = [],
-  shelf?: { is_new_arrival?: boolean; is_deal?: boolean; deal_label?: string },
+  shelf?: { is_new_arrival?: boolean; is_deal?: boolean; deal_label?: string; sizes?: ItemSizes | null },
   posLinkedIds: Set<string> = new Set()
 ) {
   // Hide for POS-linked rows belongs to the shop POS; the website hide list leaves them alone.
@@ -94,6 +107,9 @@ async function syncItemHiddenFlag(
   if (shelf && typeof shelf.is_deal === "boolean") {
     vis = applyDealToggle(vis, catalogId, shelf.is_deal, shelf.deal_label ?? "");
   }
+  if (shelf && shelf.sizes !== undefined) {
+    vis = applyItemSizes(vis, catalogId, shelf.sizes);
+  }
 
   if (!columnExists) {
     for (const itemId of ids) {
@@ -108,7 +124,10 @@ async function syncItemHiddenFlag(
   }
 
   const written = await writeVisibilityConfig(supabase, vis);
-  if (written.error && (hideWritten || is_bestseller || shelf?.is_new_arrival || shelf?.is_deal)) {
+  if (
+    written.error &&
+    (hideWritten || is_bestseller || shelf?.is_new_arrival || shelf?.is_deal || shelf?.sizes !== undefined)
+  ) {
     throw new Error(written.error.message);
   }
 }
@@ -196,10 +215,12 @@ export async function saveMenuItem(formData: FormData) {
   const is_new_arrival = formData.get("is_new_arrival") === "on" || formData.get("is_new_arrival") === "true";
   const is_deal = formData.get("is_deal") === "on" || formData.get("is_deal") === "true";
   const deal_label = String(formData.get("deal_label") || "");
+  const sizeInput = readSizes(formData);
 
   if (!id || !name || Number.isNaN(price) || price < 0) {
     return { error: "Name and a valid price are required." };
   }
+  if (sizeInput.error) return { error: sizeInput.error };
   const placementProblem = await placementError(category_id, aisle_slug);
   if (placementProblem) return { error: placementProblem };
 
@@ -241,7 +262,7 @@ export async function saveMenuItem(formData: FormData) {
       is_bestseller,
       id,
       [],
-      { is_new_arrival, is_deal, deal_label },
+      { is_new_arrival, is_deal, deal_label, sizes: sizeInput.sizes },
       linked.ids
     );
     await persistItemPlacement(supabase, [id], category_id, aisle_slug);
@@ -282,6 +303,8 @@ export async function saveStorefrontItem(formData: FormData) {
   if (!id || !name || Number.isNaN(price) || price < 0) {
     return { error: "A valid price is required." };
   }
+  const sizeInput = readSizes(formData);
+  if (sizeInput.error) return { error: sizeInput.error };
   const placementProblem = await placementError(category_id, aisle_slug);
   if (placementProblem) return { error: placementProblem };
 
@@ -354,7 +377,7 @@ export async function saveStorefrontItem(formData: FormData) {
       is_bestseller,
       catalogId,
       relatedIds,
-      { is_new_arrival, is_deal, deal_label },
+      { is_new_arrival, is_deal, deal_label, sizes: sizeInput.sizes },
       linked.ids
     );
     await persistItemPlacement(
