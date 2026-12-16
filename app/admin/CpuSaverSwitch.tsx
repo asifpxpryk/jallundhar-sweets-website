@@ -32,11 +32,12 @@ export default function CpuSaverSwitch({ initial }: { initial: CpuSaver }) {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="font-semibold text-maroon-800">CPU saver {saver.on ? "ON" : "OFF"}</h2>
-          <p className="mt-1 text-sm text-maroon-700/80">
-            {saver.on
-              ? `On since ${when(saver.changedAt)}. POS rate/stock changes are NOT reaching the website. Turn it off when Vercel CPU is fine again.`
-              : "Turn on when Vercel's Fluid Active CPU is running out. POS updates pause; orders and pages keep working."}
-          </p>
+          {saver.on ? (
+            <p className="mt-1 text-sm text-maroon-700/80">
+              On since {when(saver.changedAt)}. POS rate/stock changes are NOT reaching the website. Turn it off
+              when Vercel CPU is fine again.
+            </p>
+          ) : null}
         </div>
         <button
           type="button"

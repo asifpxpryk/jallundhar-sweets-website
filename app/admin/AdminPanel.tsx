@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AdminOrder, MenuItem } from "@/lib/types";
 import { SECTIONS, isSectionSlug, assignSection } from "@/lib/sections";
@@ -15,8 +15,9 @@ import PhotoPicker from "./PhotoPicker";
 import { defaultPlacementKey } from "@/lib/itemPlacement";
 import PlacementFields from "./PlacementFields";
 import { withCompressedPhoto } from "@/lib/compressImage";
+import { pageSlice } from "@/lib/pageSlice";
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 10;
 
 function itemSection(item: MenuItem) {
   if (isSectionSlug(item.category_id)) return item.category_id;
@@ -42,7 +43,8 @@ export default function AdminPanel({
   const [section, setSection] = useState<string>("sweets");
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [page, setPage] = useState(0);
+  const listTop = useRef<HTMLUListElement>(null);
   const [orderQuery, setOrderQuery] = useState("");
 
   const filteredOrders = useMemo(() => {
@@ -79,6 +81,12 @@ export default function AdminPanel({
     }
     return [...list].sort((a, b) => a.sort_order - b.sort_order);
   }, [itemAisleKeys, items, section, query]);
+  const shown = pageSlice(grouped, page, PAGE_SIZE);
+
+  function goToPage(next: number) {
+    setPage(next);
+    listTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   function flash(text: string) {
     setMessage(text);
@@ -160,25 +168,18 @@ export default function AdminPanel({
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
-            setLimit(PAGE_SIZE);
+            setPage(0);
           }}
           placeholder="Egg, barfi, pizza..."
           autoComplete="off"
           className="mt-1 w-full rounded-xl border border-gold-200 bg-white px-3 py-2.5 text-maroon-800 outline-none placeholder:text-maroon-700/40 focus:border-maroon-500"
         />
       </label>
-      <p className="mt-2 text-sm text-maroon-700/70">
-        {query.trim()
-          ? `${grouped.length} matching item${grouped.length === 1 ? "" : "s"}`
-          : `${grouped.length} items`}
-        {grouped.length > limit ? ` · showing first ${limit} — search to find a product` : ""}
-      </p>
-
       <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
         <button
           onClick={() => {
             setSection("all");
-            setLimit(PAGE_SIZE);
+            setPage(0);
           }}
           className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${
             section === "all" ? "bg-maroon-700 text-white" : "bg-white text-maroon-800"
@@ -189,7 +190,7 @@ export default function AdminPanel({
         <button
           onClick={() => {
             setSection("deals");
-            setLimit(PAGE_SIZE);
+            setPage(0);
           }}
           className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${
             section === "deals" ? "bg-maroon-700 text-white" : "bg-white text-maroon-800"
@@ -202,7 +203,7 @@ export default function AdminPanel({
             key={s.slug}
             onClick={() => {
               setSection(s.slug);
-              setLimit(PAGE_SIZE);
+              setPage(0);
             }}
             className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${
               section === s.slug ? "bg-maroon-700 text-white" : "bg-white text-maroon-800"
@@ -213,13 +214,13 @@ export default function AdminPanel({
         ))}
       </div>
 
-      <ul className="mt-4 space-y-3">
+      <ul ref={listTop} className="mt-4 scroll-mt-4 space-y-3">
         {grouped.length === 0 ? (
           <li className="rounded-2xl border border-gold-200 bg-white p-4 text-sm text-maroon-700/70">
             No items found.
           </li>
         ) : (
-          grouped.slice(0, limit).map((item) => (
+          shown.items.map((item) => (
             <li key={item.id} className="rounded-2xl border border-gold-200 bg-white p-4">
               <AdminItemForm
                 item={item}
@@ -229,14 +230,28 @@ export default function AdminPanel({
           ))
         )}
       </ul>
-      {grouped.length > limit ? (
-        <button
-          type="button"
-          onClick={() => setLimit((n) => n + PAGE_SIZE)}
-          className="mt-3 w-full rounded-xl border border-gold-200 bg-white px-4 py-2 text-sm font-medium text-maroon-800"
-        >
-          Show {Math.min(PAGE_SIZE, grouped.length - limit)} more ({grouped.length - limit} left)
-        </button>
+      {shown.pages > 1 ? (
+        <nav className="mt-3 flex items-center justify-between gap-3" aria-label="Menu pages">
+          <button
+            type="button"
+            onClick={() => goToPage(shown.page - 1)}
+            disabled={shown.page === 0}
+            className="rounded-xl border border-gold-200 bg-white px-4 py-2 text-sm font-medium text-maroon-800 disabled:opacity-40"
+          >
+            ← Previous
+          </button>
+          <span className="text-sm text-maroon-700/70">
+            Page {shown.page + 1} of {shown.pages}
+          </span>
+          <button
+            type="button"
+            onClick={() => goToPage(shown.page + 1)}
+            disabled={shown.page >= shown.pages - 1}
+            className="rounded-xl border border-gold-200 bg-white px-4 py-2 text-sm font-medium text-maroon-800 disabled:opacity-40"
+          >
+            Next →
+          </button>
+        </nav>
       ) : null}
 
       <details className="mt-10 rounded-2xl border border-gold-200 bg-white p-4">
