@@ -64,6 +64,12 @@ const nextConfig = {
         destination: "/celebrations/:path*",
         permanent: true,
       },
+      // General's Party Supplies aisle became Celebrations > Party Items (lib/celebrationsAisles.ts).
+      {
+        source: "/general/party-supplies",
+        destination: "/celebrations/party-items",
+        permanent: true,
+      },
     ];
   },
 };

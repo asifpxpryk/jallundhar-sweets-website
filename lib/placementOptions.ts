@@ -3,6 +3,7 @@ import { isGeneralAisle } from "@/lib/generalAisles";
 import { isBeverageAisle } from "@/lib/beverageAisles";
 import { isBakeryAisle } from "@/lib/bakeryAisles";
 import { isSweetsAisle } from "@/lib/sweetsAisles";
+import { isCelebrationsAisle } from "@/lib/celebrationsAisles";
 import {
   isKnownAisle,
   isKnownSection,
@@ -44,6 +45,7 @@ export function isValidPlacement(
   if (section === "beverage") return isBeverageAisle(aisle);
   if (section === "bakery") return isBakeryAisle(aisle);
   if (section === "sweets") return isSweetsAisle(aisle);
+  if (section === "celebrations") return isCelebrationsAisle(aisle);
   return false;
 }
 

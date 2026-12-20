@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { SECTIONS } from "@/lib/sections";
 import { GENERAL_AISLES } from "@/lib/generalAisles";
+import { CELEBRATIONS_AISLES } from "@/lib/celebrationsAisles";
 import { BEVERAGE_AISLES } from "@/lib/beverageAisles";
 import { BAKERY_AISLES } from "@/lib/bakeryAisles";
 import { SWEETS_AISLES } from "@/lib/sweetsAisles";
@@ -41,6 +42,9 @@ export async function refreshStorefront() {
   }
   for (const aisle of SWEETS_AISLES) {
     revalidatePath(`/sweets/${aisle.slug}`);
+  }
+  for (const aisle of CELEBRATIONS_AISLES) {
+    revalidatePath(`/celebrations/${aisle.slug}`);
   }
   try {
     const vis = await loadStoreVisibilityUncached();

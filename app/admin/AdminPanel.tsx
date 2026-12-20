@@ -13,6 +13,7 @@ import CpuSaverSwitch from "./CpuSaverSwitch";
 import type { CpuSaver } from "@/lib/cpuSaver";
 import PhotoPicker from "./PhotoPicker";
 import { defaultPlacementKey } from "@/lib/itemPlacement";
+import { currentPlacement } from "@/lib/celebrationsAisles";
 import PlacementFields from "./PlacementFields";
 import { withCompressedPhoto } from "@/lib/compressImage";
 import { pageSlice } from "@/lib/pageSlice";
@@ -72,7 +73,7 @@ export default function AdminPanel({
       list = items.filter((item) => item.is_deal);
     } else if (!tokens.length && section !== "all") {
       list = items.filter((item) => {
-        const placed = itemAisleKeys[item.id]?.split(":")[0];
+        const placed = itemAisleKeys[item.id] ? currentPlacement(itemAisleKeys[item.id]).split(":")[0] : "";
         return (placed || itemSection(item)) === section;
       });
     }
@@ -224,7 +225,7 @@ export default function AdminPanel({
             <li key={item.id} className="rounded-2xl border border-gold-200 bg-white p-4">
               <AdminItemForm
                 item={item}
-                placementKey={itemAisleKeys[item.id] || defaultPlacementKey(item)}
+                placementKey={itemAisleKeys[item.id] ? currentPlacement(itemAisleKeys[item.id]) : defaultPlacementKey(item)}
               />
             </li>
           ))
