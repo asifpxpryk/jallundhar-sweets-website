@@ -104,7 +104,7 @@ const KIND: Record<string, string> = {
   dairy: "dairy product",
   beverage: "drink",
   general: "packaged grocery item",
-  celebrations: "celebration gift",
+  celebrations: "celebration item",
 };
 
 /** Product-focused description: own text if present, otherwise what it is and where it is sold (no price/phone/promo). */

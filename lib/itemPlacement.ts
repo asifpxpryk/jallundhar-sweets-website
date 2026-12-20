@@ -6,6 +6,8 @@ import { bakeryAisleForItem } from "@/lib/bakeryAisles";
 import { sweetsAisleForItem } from "@/lib/sweetsAisles";
 import { beverageAisleFor } from "@/lib/beverageAisles";
 import { buildBrandIndex, guessGeneralAisle } from "@/lib/generalAisleGuess";
+import { currentPlacement } from "@/lib/celebrationsAisles";
+import { listAisles } from "@/lib/categoryCatalog";
 import aisleItems from "@/data/aisle-items.json";
 import type { StoreVisibility } from "@/lib/storeVisibility";
 import { placementKey, parsePlacement, isValidPlacement, aislesForSection, SECTION_OPTIONS } from "@/lib/placementOptions";
@@ -17,9 +19,17 @@ type AisleCatalog = Record<string, MenuItem[]>;
 const catalog = aisleItems as AisleCatalog;
 
 function catalogKeyToPlacement(key: string): string {
-  if (key.includes(":")) return key;
+  if (key.includes(":")) return currentPlacement(key);
   if (isGeneralAisle(key)) return `general:${key}`;
-  return key;
+  // A former General aisle ("party-supplies") is called by its new place.
+  const moved = currentPlacement(`general:${key}`);
+  return moved === `general:${key}` ? key : moved;
+}
+
+/** Where the admin (or the POS) put the item, as that place is called now; "" when nowhere. */
+function movedKey(vis: StoreVisibility, id: string): string {
+  const key = vis.itemAisleKeys?.[id];
+  return key ? currentPlacement(key) : "";
 }
 
 const defaultPlacementById = new Map<string, string>();
@@ -50,6 +60,10 @@ function generalBrandIndex() {
 }
 
 export function defaultPlacementKey(item: MenuItem): string {
+  return currentPlacement(guessPlacementKey(item));
+}
+
+function guessPlacementKey(item: MenuItem): string {
   const fromCatalog = defaultPlacementById.get(item.id);
   if (fromCatalog) return fromCatalog;
   // Rows the POS bridge adds may name their aisle directly: "general:snacks".
@@ -72,7 +86,7 @@ export function defaultPlacementKey(item: MenuItem): string {
 }
 
 export function effectivePlacementKey(item: MenuItem, vis: StoreVisibility): string {
-  return vis.itemAisleKeys?.[item.id] || defaultPlacementKey(item);
+  return movedKey(vis, item.id) || defaultPlacementKey(item);
 }
 
 /**
@@ -82,7 +96,7 @@ export function effectivePlacementKey(item: MenuItem, vis: StoreVisibility): str
  */
 export function placementsForItem(id: string, vis: StoreVisibility, menuItems: MenuItem[] = []): Set<string> {
   const placements = new Set<string>();
-  const moved = vis.itemAisleKeys?.[id];
+  const moved = movedKey(vis, id);
   for (const placement of catalogPlacementsById.get(id) ?? []) placements.add(moved || placement);
   for (const item of menuItems) {
     if (item.id === id) placements.add(effectivePlacementKey(item, vis));
@@ -137,13 +151,35 @@ export function itemsForPlacement(
   for (const [key, items] of Object.entries(catalog)) {
     const fallback = catalogKeyToPlacement(key);
     for (const item of items ?? []) {
-      if ((vis.itemAisleKeys?.[item.id] || fallback) === placement) {
+      if ((movedKey(vis, item.id) || fallback) === placement) {
         fromCatalog.push(item);
       }
     }
   }
   const fromMenu = menuItems.filter((item) => effectivePlacementKey(item, vis) === placement);
   return uniqueItems([...fromCatalog, ...fromMenu]);
+}
+
+/** Sections whose own page lists the products of their aisles too (Celebrations: gift boxes and party items together). */
+const SECTION_PAGE_LISTS_AISLES = new Set(["celebrations"]);
+
+/**
+ * The products a section's own page lists: those placed on the section itself, and for Celebrations also
+ * those in its visible aisles. `sectionMenu` is the section's menu rows, `allMenu` every menu row (a POS row
+ * placed in an aisle may belong to another section's menu).
+ */
+export function itemsForSectionPage(
+  section: string,
+  vis: StoreVisibility,
+  sectionMenu: MenuItem[] = [],
+  allMenu: MenuItem[] = []
+): MenuItem[] {
+  const own = itemsForPlacement(section, vis, sectionMenu);
+  if (!SECTION_PAGE_LISTS_AISLES.has(section)) return own;
+  const fromAisles = listAisles(vis, section)
+    .filter((aisle) => !aisle.hidden)
+    .flatMap((aisle) => itemsForPlacement(`${section}:${aisle.slug}`, vis, allMenu));
+  return uniqueItems([...own, ...fromAisles]);
 }
 
 export function filterByPlacement(
@@ -153,7 +189,7 @@ export function filterByPlacement(
   fallback: (item: MenuItem) => boolean
 ): MenuItem[] {
   return items.filter((item) => {
-    const key = vis.itemAisleKeys?.[item.id];
+    const key = movedKey(vis, item.id);
     if (key) return key === placement;
     return fallback(item);
   });

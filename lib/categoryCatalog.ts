@@ -1,5 +1,6 @@
 import { BAKERY_AISLES } from "@/lib/bakeryAisles";
 import { BEVERAGE_AISLES } from "@/lib/beverageAisles";
+import { CELEBRATIONS_AISLES } from "@/lib/celebrationsAisles";
 import { GENERAL_AISLES } from "@/lib/generalAisles";
 import { SECTIONS } from "@/lib/sections";
 import { SWEETS_AISLES } from "@/lib/sweetsAisles";
@@ -102,6 +103,7 @@ function builtinAisles(section: string) {
   if (section === "beverage") return BEVERAGE_AISLES;
   if (section === "bakery") return BAKERY_AISLES;
   if (section === "sweets") return SWEETS_AISLES;
+  if (section === "celebrations") return CELEBRATIONS_AISLES;
   return [];
 }
 

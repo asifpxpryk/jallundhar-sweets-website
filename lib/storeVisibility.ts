@@ -8,6 +8,7 @@ import { isGeneralAisle } from "@/lib/generalAisles";
 import { isBeverageAisle } from "@/lib/beverageAisles";
 import { isBakeryAisle } from "@/lib/bakeryAisles";
 import { isSweetsAisle } from "@/lib/sweetsAisles";
+import { isCelebrationsAisle } from "@/lib/celebrationsAisles";
 import {
   isCategorySlug,
   listAisles,
@@ -187,6 +188,7 @@ function applyRows(base: StoreVisibility, rows: VisibilityRow[]): StoreVisibilit
         isBeverageAisle(row.slug) ||
         isBakeryAisle(row.slug) ||
         isSweetsAisle(row.slug) ||
+        isCelebrationsAisle(row.slug) ||
         isCategorySlug(row.slug))
     ) {
       if (row.hidden) aisles.add(row.slug);

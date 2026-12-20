@@ -145,7 +145,7 @@ const SECTION_PHRASE: Record<string, string> = {
   dairy: "dairy product",
   beverage: "drink",
   general: "grocery item",
-  celebrations: "celebration gift",
+  celebrations: "celebration item",
 };
 
 /** "Akhroti Sohan Halwa 1 kg – Rs. 2,100 | Jallundhar Sweets" (no city: the site serves all of Pakistan) */
@@ -228,9 +228,9 @@ const SECTION_SEO: Record<string, SectionSeo> = {
       "Groceries, biscuits, chocolates, cooking essentials and household items in Rahim Yar Khan at Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
   },
   celebrations: {
-    title: "Celebration Gift Boxes in Rahim Yar Khan | Jallundhar Sweets & Bakers",
+    title: "Celebration Gift Boxes & Party Items in Rahim Yar Khan | Jallundhar Sweets & Bakers",
     description:
-      "Celebration and gift boxes with sweets in Rahim Yar Khan from Jallundhar Sweets & Bakers, Shahi Road. Order online or on WhatsApp.",
+      "Gift boxes and party items (balloons, candles, birthday caps, banners and decorations) at Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
   },
 };
 
@@ -317,6 +317,8 @@ const AISLE_CATEGORY: Record<string, string> = {
   "squash-syrup": `${FOOD} > Beverages > Fruit Flavored Drinks`,
   "tea-coffee": `${FOOD} > Beverages`,
   "chocolate-drinks": `${FOOD} > Beverages > Hot Chocolate`,
+  // celebrations
+  "party-items": "Arts & Entertainment > Party & Celebration > Party Supplies",
 };
 
 const SECTION_CATEGORY: Record<string, string> = {
@@ -336,6 +338,7 @@ export function googleProductCategory(sectionSlug: string, aisleSlug?: string): 
     if (aisleSlug === "biscuits") return `${ITEMS} > Bakery > Cookies`;
     return (aisleSlug && AISLE_CATEGORY[aisleSlug]?.startsWith(`${ITEMS} > Bakery`) && AISLE_CATEGORY[aisleSlug]) || `${ITEMS} > Bakery`;
   }
+  if (sectionSlug === "celebrations" && aisleSlug === "party-items") return AISLE_CATEGORY[aisleSlug];
   if (sectionSlug === "sweets" || sectionSlug === "snacks" || sectionSlug === "dairy" || sectionSlug === "celebrations") {
     return SECTION_CATEGORY[sectionSlug];
   }

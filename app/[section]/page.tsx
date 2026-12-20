@@ -9,7 +9,7 @@ import SweetsAisleNav from "@/components/SweetsAisleNav";
 import SectionAisleNav from "@/components/SectionAisleNav";
 import PromoBannersForPage from "@/components/PromoBannersForPage";
 import { homeShelf, loadStoreVisibility } from "@/lib/storeVisibility";
-import { itemsForPlacement } from "@/lib/itemPlacement";
+import { itemsForSectionPage } from "@/lib/itemPlacement";
 import { applyMenuOverrides } from "@/lib/loadAisleItems";
 import { OG_DEFAULTS, sectionSeo } from "@/lib/seo";
 import { loadEmptySectionSlugs } from "@/lib/emptySections";
@@ -59,7 +59,7 @@ export default async function SectionPage({ params }: { params: { section: strin
       : meta.slug === "beverage"
       ? category?.items ?? []
       : applyMenuOverrides(
-          itemsForPlacement(meta.slug, visibility, category?.items ?? []),
+          itemsForSectionPage(meta.slug, visibility, category?.items ?? [], overrides),
           overrides,
           false,
           visibility.hiddenItemIds,
