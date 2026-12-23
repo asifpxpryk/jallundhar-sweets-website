@@ -1,30 +1,43 @@
 import { SITE_WHATSAPP_URL } from "@/lib/site";
 
-/** Short intro shown under a category page's heading. `link` is an optional closing sentence with a link inside it. */
+export type IntroPart = string | { label: string; href: string };
+
+/** Short intro card under a category page's heading. */
 export type CategoryIntro = {
-  text: string;
-  link?: { before: string; label: string; href: string; after: string };
+  title: string;
+  /** Plain text and links, in reading order. */
+  body: IntroPart[];
+  photo: { src: string; alt: string };
 };
 
 /**
  * Keyed by page path. Only pages listed here get an intro (Celebrations has none: the owner wants no helper text there).
- * Name only products Jallundhar makes itself (data/own-products.json), and leave the city and street out.
+ * Say only what is true of Jallundhar itself, leave the city and street out, and don't list products: they are right below.
  */
 const CATEGORY_INTROS: Record<string, CategoryIntro> = {
   "/sweets": {
-    text: "Mithai made the Jallundhar way since 1959. Pick everyday favourites like gulab jamun, barfi, cham cham, moti choor laddu and balu shahi, or choose sohan halwa and badam barfi for guests and gifts. There is sugar-free mithai too, and seasonal sweets when their time comes. Most sweets can be ordered in 500 g or 1 kg.",
+    title: "Someone is always sent for the mithai",
+    body: [
+      "A result comes out, a wedding date is fixed, a baby comes home, and before the phone calls are done someone has gone for mithai. Families have been sending that someone to Jallundhar since 1959. The mithai here is our own make. Order it by the half kilo or the kilo.",
+    ],
+    photo: { src: "/category-intros/sweets.webp", alt: "Tray of assorted mithai beside a Jallundhar box and ribbon" },
   },
   "/bakery": {
-    text: "Fresh from our own bakery: sada, milky and brown bread, sheermal and burger buns for the table, and cake rusk, bakarkhani and butter biscuits for tea time. Dry cakes come in plain, fruit, marble and sponge. For a treat, choose a cream cake, or a pastry such as chocolate, pineapple or red velvet.",
+    title: "Open before breakfast, closed long after chai",
+    // The hours are SHOP_HOURS in lib/site.ts; the test fails when they change and this text doesn't.
+    body: [
+      "Our shutters go up at seven in the morning and come down at two at night. That is nineteen hours of people coming in for the breakfast loaf, rusk to dip in chai, or a plain cake to keep for whoever drops by. What we bake carries our name. Anything from another company carries theirs.",
+    ],
+    photo: { src: "/category-intros/bakery.webp", alt: "The Jallundhar shop lit up at night" },
   },
   "/bakery/cream-cakes": {
-    text: "Cream cakes for birthdays, anniversaries and family get-togethers. Choose from chocolate, pineapple, fudge, two in one, Kitkat and Dairy Milk. Chocolate and pineapple come in 1 pound and 2 pound, the others in 2 pound.",
-    link: {
-      before: "Need your own design, name or size? ",
-      label: "Message us on WhatsApp",
-      href: SITE_WHATSAPP_URL,
-      after: " with the date and we will confirm the price.",
-    },
+    title: "Tell us whose cake it is",
+    body: [
+      "One of our cakes said Happy Birthday Dad and, just below, please stop smoking. Another said Umrah Mubarak, with a prayer mat and tasbeeh on top. ",
+      { label: "Send us your words on WhatsApp", href: SITE_WHATSAPP_URL },
+      " with the date and size, and we will agree the design and price with you first. For a birthday that needs no planning, order one of the cream cakes below.",
+    ],
+    photo: { src: "/category-intros/cream-cakes.webp", alt: "White Umrah Mubarak cake with a prayer mat and tasbeeh, made by Jallundhar" },
   },
 };
 

@@ -4,6 +4,7 @@ import { hasCatalogPhoto, keepsComingSoonCards } from "@/lib/catalogPhoto";
 import type { MenuItem } from "@/lib/types";
 import BackLink from "./BackLink";
 import HashScroll from "./HashScroll";
+import CategoryIntroCard from "./CategoryIntroCard";
 import CategoryProductGrid from "./CategoryProductGrid";
 import { CategoryProductCount } from "./CategoryCatalogBar";
 import { categoryIntro } from "@/lib/categoryIntros";
@@ -73,26 +74,7 @@ export default function CategoryProducts({
           </div>
           <BackLink />
         </div>
-        {intro && (
-          <p className="mt-4 max-w-4xl px-1 text-sm leading-relaxed text-maroon-800/85 sm:text-base">
-            {intro.text}
-            {intro.link && (
-              <>
-                {" "}
-                {intro.link.before}
-                <a
-                  href={intro.link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-maroon-900 underline underline-offset-2"
-                >
-                  {intro.link.label}
-                </a>
-                {intro.link.after}
-              </>
-            )}
-          </p>
-        )}
+        {intro && <CategoryIntroCard intro={intro} />}
         {extra}
         <CategoryProductGrid
           items={items}

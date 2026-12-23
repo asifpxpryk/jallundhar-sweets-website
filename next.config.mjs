@@ -35,7 +35,7 @@ const nextConfig = {
     const assets = "public, max-age=86400, s-maxage=31536000, stale-while-revalidate=604800";
     return [
       {
-        source: "/:dir(products|small-photo|images|icons|category-icons|custom-cakes|homepage-banners|homepage-banners-v2|general-aisles|bakery-aisles|beverage-aisles|sweets-aisles)/:path*",
+        source: "/:dir(products|small-photo|images|icons|category-icons|custom-cakes|homepage-banners|homepage-banners-v2|general-aisles|bakery-aisles|beverage-aisles|sweets-aisles|category-intros)/:path*",
         headers: [
           { key: "Cache-Control", value: assets },
           // Browsers refuse to show these photos when another website embeds them (hotlinking).
