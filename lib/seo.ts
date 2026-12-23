@@ -339,8 +339,11 @@ export function googleProductCategory(sectionSlug: string, aisleSlug?: string): 
     if (aisleSlug === "biscuits") return `${ITEMS} > Bakery > Cookies`;
     return (aisleSlug && AISLE_CATEGORY[aisleSlug]?.startsWith(`${ITEMS} > Bakery`) && AISLE_CATEGORY[aisleSlug]) || `${ITEMS} > Bakery`;
   }
-  // Every Celebrations aisle (Party Items, Tokri, Candles, Balloons...) holds party goods.
-  if (sectionSlug === "celebrations" && aisleSlug && isCelebrationsAisle(aisleSlug)) return AISLE_CATEGORY["party-items"];
+  // Every Celebrations aisle (Party Items, Tokri, Candles, Balloons...) holds party goods; the gift boxes stay
+  // food gift baskets, as on the Celebrations page itself.
+  if (sectionSlug === "celebrations" && aisleSlug && aisleSlug !== "boxes" && isCelebrationsAisle(aisleSlug)) {
+    return AISLE_CATEGORY["party-items"];
+  }
   if (sectionSlug === "sweets" || sectionSlug === "snacks" || sectionSlug === "dairy" || sectionSlug === "celebrations") {
     return SECTION_CATEGORY[sectionSlug];
   }

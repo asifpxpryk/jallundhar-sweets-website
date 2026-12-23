@@ -5,11 +5,12 @@
  *
  * The smaller aisles (Tokri, Candles, Balloons...) are filled by name: a product placed in Party Items whose
  * name matches an aisle's rule shows in that aisle instead (see partyAisleFor), so a new POS product sorts
- * itself. Party Items keeps what matches no rule. A product the admin places straight in a smaller aisle
- * stays there whatever its name.
+ * itself. Party Items keeps what matches no rule. Boxes also takes the boxes placed on Celebrations itself
+ * (the gift boxes). A product the admin places straight in a smaller aisle stays there whatever its name.
  */
 export const CELEBRATIONS_AISLES: { slug: string; name: string; image?: string }[] = [
   { slug: "party-items", name: "Party Items", image: "/general-aisles/party-supplies.webp" },
+  { slug: "boxes", name: "Boxes" },
   { slug: "tokri", name: "Tokri" },
   { slug: "candles", name: "Candles" },
   { slug: "balloons", name: "Balloons" },
@@ -20,16 +21,19 @@ export const CELEBRATIONS_AISLES: { slug: string; name: string; image?: string }
 ];
 
 export const PARTY_ITEMS_PLACEMENT = "celebrations:party-items";
+const CELEBRATIONS_PLACEMENT = "celebrations";
+const BOXES_RULE = /\bbox(?:es)?\b/i;
 
 /**
  * Name rules, checked in this order; the first that matches wins. Names come from the POS in capitals or
- * from the website in title case, with the shop's own spellings ("ballon", "jhaler").
+ * from the website in title case, with the shop's own spellings ("ballon", "jhaler", "poper").
  */
 const PARTY_AISLE_RULES: { slug: string; rule: RegExp }[] = [
+  { slug: "boxes", rule: BOXES_RULE },
   { slug: "tokri", rule: /\btokr[iy]s?\b|\bbaskets?\b/i },
   { slug: "balloons", rule: /\bball?oo?ns?\b/i },
   { slug: "candles", rule: /\bcandles?\b/i },
-  { slug: "poppers-sprays", rule: /\bpop(?:pers?|s)?\b|\bspray\b|\bconfetti\b|\bsparklers?\b/i },
+  { slug: "poppers-sprays", rule: /\bpop(?:p?ers?|s)?\b|\bspray\b|\bconfetti\b|\bsparklers?\b/i },
   {
     slug: "decorations",
     rule: /\bbanners?\b|\bjhal[ae]rs?\b|\bflags?\b|\btoppers?\b|\bbunting\b|\bgarlands?\b|\bstreamers?\b|\bdecor/i,
@@ -48,8 +52,14 @@ export function partyAisleFor(name: string | null | undefined): string | null {
   return PARTY_AISLE_RULES.find(({ rule }) => rule.test(text))?.slug ?? null;
 }
 
-/** A product placed in Party Items moves to the smaller aisle its name fits; every other placement stays. */
+/**
+ * A product placed in Party Items moves to the smaller aisle its name fits, and a box placed on Celebrations
+ * itself (a gift box) moves to Boxes; every other placement stays.
+ */
 export function sortPartyPlacement(key: string, name: string | null | undefined): string {
+  if (key === CELEBRATIONS_PLACEMENT) {
+    return BOXES_RULE.test((name ?? "").replace(/[_-]+/g, " ")) ? "celebrations:boxes" : key;
+  }
   if (key !== PARTY_ITEMS_PLACEMENT) return key;
   const aisle = partyAisleFor(name);
   return aisle ? `celebrations:${aisle}` : key;

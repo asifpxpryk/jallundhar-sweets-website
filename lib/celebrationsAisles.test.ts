@@ -52,6 +52,7 @@ describe("Celebrations > Party Items", () => {
     const state = { hiddenSections: [], hiddenAisles: [] };
     assert.deepEqual(listAisles(state, "celebrations").map((aisle) => [aisle.slug, aisle.name, aisle.href]), [
       ["party-items", "Party Items", "/celebrations/party-items"],
+      ["boxes", "Boxes", "/celebrations/boxes"],
       ["tokri", "Tokri", "/celebrations/tokri"],
       ["candles", "Candles", "/celebrations/candles"],
       ["balloons", "Balloons", "/celebrations/balloons"],
@@ -101,9 +102,23 @@ describe("Celebrations > Party Items", () => {
     assert.equal(effectivePlacementKey(cup, vis({ itemAisleKeys: { [cup.id]: "celebrations:candles" } })), "celebrations:candles");
   });
 
-  test("the placement only changes for Party Items", () => {
+  test("the gift boxes on Celebrations itself show under Boxes", () => {
+    const vis0 = vis();
+    const boxes = itemsForPlacement("celebrations:boxes", vis0, []).map((row) => row.id);
+    assert.equal(boxes.length, 8);
+    assert.ok(boxes.every((id) => id.startsWith("baby-celebrations")));
+    assert.deepEqual(itemsForPlacement("celebrations", vis0, []).map((row) => row.id), []);
+    const placed = vis({ itemAisleKeys: { "baby-celebrations-gift-box-1-small": "celebrations" } });
+    assert.ok(itemsForPlacement("celebrations:boxes", placed, []).some((row) => row.id === "baby-celebrations-gift-box-1-small"));
+    const page = itemsForSectionPage("celebrations", vis({ hiddenAisles: ["boxes"] }), [], []).map((row) => row.id);
+    assert.ok(!page.some((id) => id.startsWith("baby-celebrations")), "a hidden Boxes aisle hides the gift boxes");
+  });
+
+  test("the placement only changes for Party Items and boxes on Celebrations itself", () => {
     assert.equal(sortPartyPlacement("general:household", "GOL TOKRI 0 SIZE"), "general:household");
     assert.equal(sortPartyPlacement("celebrations", "NUMBER CANDLE"), "celebrations");
+    assert.equal(sortPartyPlacement("celebrations", "It's a Boy Gift Box (Small)"), "celebrations:boxes");
+    assert.equal(sortPartyPlacement("general:chocolates", "DAIRY MILK GIFT BOX 600"), "general:chocolates");
     assert.equal(sortPartyPlacement("celebrations:party-items", ""), "celebrations:party-items");
   });
 
@@ -153,6 +168,15 @@ describe("Celebrations > Party Items", () => {
       "SNOW SPRAY LARGE": "poppers-sprays",
       "SMOKE POPPER 3 PCS PACK": "poppers-sprays",
       "SMOKE POPPER 5 PCS PACK": "poppers-sprays",
+      // Names as the website shows them.
+      "Smoke Poper 5 PCS Pack": "poppers-sprays",
+      "Smoke Poper 3 PCS Pack": "poppers-sprays",
+      "Sparkling Candles 150": "candles",
+      "Foil Ballon 1 PC": "balloons",
+      "Theme Balloons Packit": "balloons",
+      "Hbd Foil Ballon 13 PCS Set": "balloons",
+      "GIFT BOX": "boxes",
+      "Party Favor Boxes": "boxes",
       "DOUBLE TAPE": null,
       "MINI WATER BUBBLE FUN": null,
     };
@@ -189,5 +213,6 @@ describe("Celebrations > Party Items", () => {
     assert.equal(googleProductCategory("celebrations", "candles"), "Arts & Entertainment > Party & Celebration > Party Supplies");
     assert.equal(googleProductCategory("celebrations", "tokri"), "Arts & Entertainment > Party & Celebration > Party Supplies");
     assert.equal(googleProductCategory("celebrations"), "Food, Beverages & Tobacco > Food Items > Food Gift Baskets");
+    assert.equal(googleProductCategory("celebrations", "boxes"), "Food, Beverages & Tobacco > Food Items > Food Gift Baskets");
   });
 });
