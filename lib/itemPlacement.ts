@@ -135,10 +135,10 @@ export function countCatalogProducts(
   const seen = new Set<string>();
   for (const [key, items] of Object.entries(catalog)) {
     const placement = catalogKeyToPlacement(key);
-    const [sec, aisle = ""] = placement.split(":");
-    if (sec !== section) continue;
-    if (aisle && hiddenAisle.has(aisle)) continue;
+    if (placement.split(":")[0] !== section) continue;
     for (const item of items ?? []) {
+      const aisle = sortPartyPlacement(placement, item?.name).split(":")[1] ?? "";
+      if (aisle && hiddenAisle.has(aisle)) continue;
       if (!item?.id || seen.has(item.id) || hiddenIds.has(item.id) || item.is_hidden) continue;
       if (requirePhoto && !hasCatalogPhoto(item) && !keepsComingSoonCards(aisle)) continue;
       seen.add(item.id);
