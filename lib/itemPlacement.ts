@@ -6,7 +6,7 @@ import { bakeryAisleForItem } from "@/lib/bakeryAisles";
 import { sweetsAisleForItem } from "@/lib/sweetsAisles";
 import { beverageAisleFor } from "@/lib/beverageAisles";
 import { buildBrandIndex, guessGeneralAisle } from "@/lib/generalAisleGuess";
-import { currentPlacement } from "@/lib/celebrationsAisles";
+import { currentPlacement, sortPartyPlacement } from "@/lib/celebrationsAisles";
 import { listAisles } from "@/lib/categoryCatalog";
 import aisleItems from "@/data/aisle-items.json";
 import type { StoreVisibility } from "@/lib/storeVisibility";
@@ -33,15 +33,16 @@ function movedKey(vis: StoreVisibility, id: string): string {
 }
 
 const defaultPlacementById = new Map<string, string>();
-const catalogPlacementsById = new Map<string, string[]>();
+const catalogPlacementsById = new Map<string, { placement: string; name: string }[]>();
 for (const [key, items] of Object.entries(catalog)) {
   const placement = catalogKeyToPlacement(key);
   for (const item of items ?? []) {
     if (!item?.id) continue;
     defaultPlacementById.set(item.id, placement);
+    const entry = { placement, name: item.name };
     const list = catalogPlacementsById.get(item.id);
-    if (list) list.push(placement);
-    else catalogPlacementsById.set(item.id, [placement]);
+    if (list) list.push(entry);
+    else catalogPlacementsById.set(item.id, [entry]);
   }
 }
 
@@ -59,8 +60,9 @@ function generalBrandIndex() {
   return brandIndex;
 }
 
+/** Where the item goes when nobody placed it; a party item lands in the Celebrations aisle its name fits. */
 export function defaultPlacementKey(item: MenuItem): string {
-  return currentPlacement(guessPlacementKey(item));
+  return sortPartyPlacement(currentPlacement(guessPlacementKey(item)), item.name);
 }
 
 function guessPlacementKey(item: MenuItem): string {
@@ -86,7 +88,8 @@ function guessPlacementKey(item: MenuItem): string {
 }
 
 export function effectivePlacementKey(item: MenuItem, vis: StoreVisibility): string {
-  return movedKey(vis, item.id) || defaultPlacementKey(item);
+  const moved = movedKey(vis, item.id);
+  return moved ? sortPartyPlacement(moved, item.name) : defaultPlacementKey(item);
 }
 
 /**
@@ -97,7 +100,9 @@ export function effectivePlacementKey(item: MenuItem, vis: StoreVisibility): str
 export function placementsForItem(id: string, vis: StoreVisibility, menuItems: MenuItem[] = []): Set<string> {
   const placements = new Set<string>();
   const moved = movedKey(vis, id);
-  for (const placement of catalogPlacementsById.get(id) ?? []) placements.add(moved || placement);
+  for (const { placement, name } of catalogPlacementsById.get(id) ?? []) {
+    placements.add(sortPartyPlacement(moved || placement, name));
+  }
   for (const item of menuItems) {
     if (item.id === id) placements.add(effectivePlacementKey(item, vis));
   }
@@ -151,7 +156,7 @@ export function itemsForPlacement(
   for (const [key, items] of Object.entries(catalog)) {
     const fallback = catalogKeyToPlacement(key);
     for (const item of items ?? []) {
-      if ((movedKey(vis, item.id) || fallback) === placement) {
+      if (sortPartyPlacement(movedKey(vis, item.id) || fallback, item.name) === placement) {
         fromCatalog.push(item);
       }
     }
@@ -190,7 +195,7 @@ export function filterByPlacement(
 ): MenuItem[] {
   return items.filter((item) => {
     const key = movedKey(vis, item.id);
-    if (key) return key === placement;
+    if (key) return sortPartyPlacement(key, item.name) === placement;
     return fallback(item);
   });
 }

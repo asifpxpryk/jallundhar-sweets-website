@@ -11,7 +11,10 @@ import type { MenuItem } from "@/lib/types";
 type AisleTile = { href: string; name: string; image?: string; slug: string; hidden?: boolean };
 
 /** Sections whose grid leaves out aisles with nothing to show, so a tap never lands on an empty page. */
-const SKIPS_EMPTY_AISLES = new Set(["general"]);
+const SKIPS_EMPTY_AISLES = new Set(["general", "celebrations"]);
+
+/** Sections whose aisles without a picture of their own show the photo of their first product. */
+const PHOTO_FROM_FIRST_PRODUCT = new Set(["celebrations"]);
 
 /** The loose dry fruit and masala packs have their own pages; General links to them as one tile. */
 const LOOSE_PACK_TILE: AisleTile = {
@@ -21,11 +24,16 @@ const LOOSE_PACK_TILE: AisleTile = {
   slug: LOOSE_PACK_SECTION.slug,
 };
 
-function hasShownItems(section: string, aisle: string, visibility: StoreVisibility, menu: MenuItem[]): boolean {
+function shownItems(section: string, aisle: string, visibility: StoreVisibility, menu: MenuItem[]): MenuItem[] {
   const hidden = new Set(visibility.hiddenItemIds ?? []);
-  return itemsForPlacement(`${section}:${aisle}`, visibility, menu).some(
+  return itemsForPlacement(`${section}:${aisle}`, visibility, menu).filter(
     (item) => !item.is_hidden && !hidden.has(item.id) && (hasCatalogPhoto(item) || keepsComingSoonCards(aisle))
   );
+}
+
+function firstPhoto(items: MenuItem[]): string | undefined {
+  const photo = items.find((item) => hasCatalogPhoto(item))?.image_url;
+  return typeof photo === "string" && photo.trim() ? photo.trim() : undefined;
 }
 
 const FIXED_ORDER_SECTIONS = new Set(["sweets"]);
@@ -40,9 +48,15 @@ export default async function SectionAisleNav({
   const visibility = await loadStoreVisibility();
   const nested = listSections(visibility).filter((entry) => NESTED_SECTIONS[entry.slug] === section);
   let aisles: AisleTile[] = listAisles(visibility, section);
-  if (SKIPS_EMPTY_AISLES.has(section)) {
+  if (SKIPS_EMPTY_AISLES.has(section) || PHOTO_FROM_FIRST_PRODUCT.has(section)) {
     const menu = await loadAllMenuItemsCached();
-    aisles = aisles.filter((aisle) => hasShownItems(section, aisle.slug, visibility, menu));
+    const shown = new Map<string, MenuItem[]>(
+      aisles.map((aisle): [string, MenuItem[]] => [aisle.slug, shownItems(section, aisle.slug, visibility, menu)])
+    );
+    if (SKIPS_EMPTY_AISLES.has(section)) aisles = aisles.filter((aisle) => (shown.get(aisle.slug)?.length ?? 0) > 0);
+    if (PHOTO_FROM_FIRST_PRODUCT.has(section)) {
+      aisles = aisles.map((aisle) => (aisle.image ? aisle : { ...aisle, image: firstPhoto(shown.get(aisle.slug) ?? []) }));
+    }
   }
   const extra = section === "general" ? [LOOSE_PACK_TILE] : [];
   const all = [...aisles, ...nested, ...extra];
