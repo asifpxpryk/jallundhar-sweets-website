@@ -6,6 +6,7 @@ import BackLink from "./BackLink";
 import HashScroll from "./HashScroll";
 import CategoryProductGrid from "./CategoryProductGrid";
 import { CategoryProductCount } from "./CategoryCatalogBar";
+import { categoryIntro } from "@/lib/categoryIntros";
 
 /** Sections shot in our own shop: their photos are the real product, so no "illustration" note. */
 const OWN_PHOTO_SECTIONS = new Set(["sweets", "bakery"]);
@@ -39,6 +40,7 @@ export default function CategoryProducts({
     (aisleSection === "general" && !keepsComingSoonCards(aisleSlug)
       ? items.filter((item) => hasCatalogPhoto(item)).length
       : items.length);
+  const intro = aisleSection ? categoryIntro(`/${aisleSection}${aisleSlug ? `/${aisleSlug}` : ""}`) : null;
   return (
     <section className="pb-10">
       <HashScroll />
@@ -71,6 +73,26 @@ export default function CategoryProducts({
           </div>
           <BackLink />
         </div>
+        {intro && (
+          <p className="mt-4 max-w-4xl px-1 text-sm leading-relaxed text-maroon-800/85 sm:text-base">
+            {intro.text}
+            {intro.link && (
+              <>
+                {" "}
+                {intro.link.before}
+                <a
+                  href={intro.link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-maroon-900 underline underline-offset-2"
+                >
+                  {intro.link.label}
+                </a>
+                {intro.link.after}
+              </>
+            )}
+          </p>
+        )}
         {extra}
         <CategoryProductGrid
           items={items}
