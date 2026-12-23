@@ -2,6 +2,7 @@ import { OG_IMAGE, SITE_BRAND, SITE_NAME, SITE_PHONE_DISPLAY, SITE_URL } from "@
 import type { MenuItem } from "@/lib/types";
 import generatedDescriptions from "@/data/product-descriptions.json";
 import { isOwnProduct } from "@/lib/ownProduct";
+import { isCelebrationsAisle } from "@/lib/celebrationsAisles";
 
 const GENERATED_DESCRIPTIONS = generatedDescriptions as Record<string, string>;
 
@@ -338,7 +339,8 @@ export function googleProductCategory(sectionSlug: string, aisleSlug?: string): 
     if (aisleSlug === "biscuits") return `${ITEMS} > Bakery > Cookies`;
     return (aisleSlug && AISLE_CATEGORY[aisleSlug]?.startsWith(`${ITEMS} > Bakery`) && AISLE_CATEGORY[aisleSlug]) || `${ITEMS} > Bakery`;
   }
-  if (sectionSlug === "celebrations" && aisleSlug === "party-items") return AISLE_CATEGORY[aisleSlug];
+  // Every Celebrations aisle (Party Items, Tokri, Candles, Balloons...) holds party goods.
+  if (sectionSlug === "celebrations" && aisleSlug && isCelebrationsAisle(aisleSlug)) return AISLE_CATEGORY["party-items"];
   if (sectionSlug === "sweets" || sectionSlug === "snacks" || sectionSlug === "dairy" || sectionSlug === "celebrations") {
     return SECTION_CATEGORY[sectionSlug];
   }
