@@ -99,7 +99,7 @@ export function feedTitle(name: string): string {
 
 const KIND: Record<string, string> = {
   bakery: "freshly baked item",
-  sweets: "traditional Pakistani mithai",
+  sweets: "traditional Pakistani sweet",
   snacks: "freshly made snack",
   dairy: "dairy product",
   beverage: "drink",

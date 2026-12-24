@@ -59,7 +59,7 @@ const AISLE_LABEL = {
   special: "special sweets",
   seasonal: "seasonal sweets",
   sugarfree: "sugar-free sweets",
-  traditional: "traditional mithai",
+  traditional: "traditional sweets",
   breads: "bread",
   rusks: "rusk",
   "dry-cakes": "dry cake",

@@ -9,18 +9,16 @@ import { SITE_ALTERNATE_NAMES, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from ".
 
 /**
  * The site is written for customers all over Pakistan, so the city is named only where they need it.
- * Adding a file here means it states the shop's address, its Live Kitchen, or where it delivers.
+ * Adding a file here means it states the shop's address or its Live Kitchen. Delivery is all over Pakistan.
  */
 const MAY_NAME_THE_CITY = new Set([
-  "lib/site.ts", // the address itself, and "visit us on" in the home page description
+  "lib/site.ts", // the address itself, and where orders are sent from in the home page description
   "app/visit/page.tsx", // address and map
   "app/return-policy/page.tsx", // address for returns
   "app/live-kitchen/page.tsx", // hot food, only near the shop
   "components/Footer.tsx", // address
   "components/LocalBusinessJsonLd.tsx", // address for Google
-  "components/HomeIntro.tsx", // address and the delivery area
-  "components/CartDrawer.tsx", // delivery address box
-  "lib/orderWhatsapp.ts", // delivery line in the order message
+  "components/HomeIntro.tsx", // address
   "lib/shopExteriorBanner.ts", // banner inviting people to the shop
 ]);
 
@@ -38,7 +36,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-test("the city is named only where the address or the delivery area is given", () => {
+test("the city is named only where the address is given", () => {
   const files = [...sourceFiles("app"), ...sourceFiles("components"), ...sourceFiles("lib"), "public/manifest.json"];
   assert.ok(files.length > 100);
   const extra = files.filter(
@@ -62,9 +60,21 @@ test("every category page is titled for the whole country, under one site name",
   }
 });
 
-test("no title or description promises delivery all over Pakistan", () => {
-  for (const text of [SITE_TITLE, SITE_DESCRIPTION, ...pages.flatMap((page) => [page.title, page.description])]) {
-    assert.doesNotMatch(text, /deliver|nationwide|all over pakistan/i);
+test("delivery is never limited to one city", () => {
+  const limited = /deliver[^.]{0,40}\b(?:in|within|to homes in) (?:rahim|\$?\{SITE_CITY)|Delivery: Rahim|"City"/i;
+  for (const file of [...sourceFiles("app"), ...sourceFiles("components"), ...sourceFiles("lib")]) {
+    assert.doesNotMatch(readFileSync(path.join(root, file), "utf8"), limited, file);
+  }
+  assert.match(SITE_DESCRIPTION, /all over Pakistan/);
+  assert.match(sectionSeo("sweets", "Sweets").title, /All Over Pakistan/);
+});
+
+test("sweets is the one word used, never mithai beside it", () => {
+  for (const file of [...sourceFiles("app"), ...sourceFiles("components"), "lib/site.ts", "lib/seo.ts", "lib/merchantFeed.ts", "public/manifest.json"]) {
+    const copy = readFileSync(path.join(root, file), "utf8")
+      .replace(/^\s*(?:\/\*\*?|\*|\/\/).*$/gm, "") // comments
+      .replace(/savedAs: "[^"]*"/g, "");
+    assert.doesNotMatch(copy, /mithai/i, file);
   }
 });
 

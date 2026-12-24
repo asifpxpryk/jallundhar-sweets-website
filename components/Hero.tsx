@@ -24,7 +24,7 @@ export default function Hero() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/hero-mobile.webp"
-                alt="Tray of Jallundhar mithai and sweets"
+                alt="Tray of Jallundhar sweets"
                 fetchPriority="high"
                 decoding="async"
                 draggable={false}
@@ -60,7 +60,7 @@ export default function Hero() {
             </span>
             <span className="hero-since-line mt-2 block h-px w-16 bg-gold-300" aria-hidden />
             <h1 className="mt-3 max-w-md text-sm font-semibold leading-snug text-gold-100 sm:text-base">
-              Jallundhar Sweets &amp; Bakers – Pakistani Mithai &amp; Bakery
+              Jallundhar Sweets &amp; Bakers – Delivery All Over Pakistan
             </h1>
           </div>
           <h2
@@ -72,7 +72,7 @@ export default function Hero() {
             to Your Moments
           </h2>
           <p className="lk-rise max-w-md text-sm leading-relaxed text-cream/80 sm:text-base" style={{ animationDelay: "180ms" }}>
-            Premium mithai and fresh bakery, a full General Store and a Live Kitchen.
+            Premium sweets and fresh bakery, a full General Store and a Live Kitchen.
           </p>
           <div className="lk-rise flex flex-wrap items-center gap-2.5 pt-1" style={{ animationDelay: "270ms" }}>
             <Link

@@ -38,7 +38,7 @@ export default function LocalBusinessJsonLd() {
         foundingDate: SITE_FOUNDING_YEAR,
         priceRange: "Rs 1–2,000",
         currenciesAccepted: "PKR",
-        servesCuisine: ["Bakery", "Pakistani Sweets", "Mithai", "Cakes", "Fast Food"],
+        servesCuisine: ["Bakery", "Pakistani Sweets", "Cakes", "Fast Food"],
         address: {
           "@type": "PostalAddress",
           streetAddress: SITE_STREET_ADDRESS,
@@ -53,7 +53,7 @@ export default function LocalBusinessJsonLd() {
           longitude: SITE_GEO.longitude,
         },
         hasMap: SHOP_MAP_URL,
-        areaServed: { "@type": "City", name: SITE_CITY },
+        areaServed: { "@type": "Country", name: "Pakistan" },
         sameAs: [SITE_FACEBOOK_URL],
         ...(SHOP_HOURS
           ? {

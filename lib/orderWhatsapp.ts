@@ -1,4 +1,5 @@
 import type { CartLine } from "@/lib/types";
+import { SITE_DELIVERY_AREA } from "@/lib/site";
 import { orderTrackingUrl } from "@/lib/orderTracking";
 import { weightLabel } from "@/lib/sweetWeight";
 
@@ -36,7 +37,7 @@ export function orderWhatsappUrl(order: OrderMessage): string {
     itemsList,
     "",
     `*Subtotal: Rs. ${order.subtotal.toLocaleString()}*`,
-    "Delivery: Rahim Yar Khan. Charge confirmed on this chat.",
+    `Delivery: ${SITE_DELIVERY_AREA}. Charge confirmed on this chat.`,
     order.notes.trim() ? `\n📝 Notes: ${order.notes.trim()}` : null,
     order.orderNumber ? `\nTrack: ${orderTrackingUrl(order.orderNumber)}` : null,
   ]

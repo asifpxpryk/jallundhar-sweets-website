@@ -1,4 +1,4 @@
-import { OG_IMAGE, SITE_BRAND, SITE_NAME, SITE_PHONE_DISPLAY, SITE_URL } from "@/lib/site";
+import { OG_IMAGE, SITE_BRAND, SITE_DELIVERY_AREA, SITE_NAME, SITE_PHONE_DISPLAY, SITE_URL } from "@/lib/site";
 import type { MenuItem } from "@/lib/types";
 import generatedDescriptions from "@/data/product-descriptions.json";
 import { isOwnProduct } from "@/lib/ownProduct";
@@ -141,7 +141,7 @@ export function feedId(id: string) {
 
 const SECTION_PHRASE: Record<string, string> = {
   bakery: "fresh bakery item",
-  sweets: "traditional mithai",
+  sweets: "traditional sweet",
   snacks: "fresh snack",
   dairy: "dairy product",
   beverage: "drink",
@@ -201,12 +201,12 @@ const SECTION_SEO: Record<string, SectionSeo> = {
   bakery: {
     title: "Pakistani Bakery – Bread & Cake Rusk | Jallundhar Sweets & Bakers",
     description:
-      "Fresh bread, cake rusk, fruit cake, cream cakes, biscuits and pastries from Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
+      "Bread, cake rusk, fruit cake, cream cakes, biscuits and pastries. Order online or on WhatsApp, with delivery all over Pakistan.",
   },
   sweets: {
-    title: "Pakistani Sweets & Mithai | Jallundhar Sweets & Bakers",
+    title: "Sweets Delivery All Over Pakistan | Jallundhar Sweets & Bakers",
     description:
-      "Gulab jamun, barfi, sohan halwa and laddu from Jallundhar Sweets & Bakers, a mithai shop since 1959. Order online or on WhatsApp.",
+      "Gulab jamun, barfi, sohan halwa and laddu from a sweet shop open since 1959. Order online or on WhatsApp, with delivery all over Pakistan.",
   },
   snacks: {
     title: "Pizza, Burgers & Snacks | Jallundhar Sweets & Bakers",
@@ -259,8 +259,8 @@ function aisleSeoRaw(sectionSlug: string, sectionName: string, aisleName: string
   }
   if (sectionSlug === "sweets") {
     return {
-      title: `${aisleName} Pakistani Sweets & Mithai | ${SITE_NAME}`,
-      description: `${aisleName} mithai from ${SITE_NAME}, a mithai shop since 1959. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
+      title: `${aisleName} Pakistani Sweets | ${SITE_NAME}`,
+      description: `${aisleName} sweets from ${SITE_NAME}, since 1959. Order online or on WhatsApp, with delivery ${SITE_DELIVERY_AREA}.`,
     };
   }
   return {

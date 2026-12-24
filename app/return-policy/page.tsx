@@ -53,7 +53,7 @@ export default function ReturnPolicyPage() {
 
       <Section title="Perishable food items">
         <p>
-          Sweets (mithai), bakery and other food items are perishable. For hygiene and food-safety reasons they cannot
+          Sweets, bakery and other food items are perishable. For hygiene and food-safety reasons they cannot
           be returned or exchanged once they have been delivered or collected, except in the cases below.
         </p>
       </Section>

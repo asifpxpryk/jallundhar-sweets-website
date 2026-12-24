@@ -28,7 +28,7 @@ export default function PromoBannersForPage({
           visibility={visibility}
           page={page}
           compact={compact}
-          only={["Special Sweets", "Traditional Mithai"]}
+          only={["Special Sweets", "Traditional Sweets"]}
         />
         <BakeryPromoBanners
           items={bakeryItems}

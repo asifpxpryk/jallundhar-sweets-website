@@ -260,7 +260,7 @@ export default function HeaderSearch() {
             ) : !loaded ? (
               <p className="px-4 py-3 text-sm text-maroon-700/70">Products loading…</p>
             ) : query.trim().length === 0 ? (
-              <p className="px-4 py-3 text-sm text-maroon-700/70">Type mithai, pizza, bread…</p>
+              <p className="px-4 py-3 text-sm text-maroon-700/70">Type barfi, pizza, bread…</p>
             ) : results.length === 0 ? (
               <p className="px-4 py-3 text-sm text-maroon-700/70">No items found</p>
             ) : (
