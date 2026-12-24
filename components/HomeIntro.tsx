@@ -17,7 +17,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "How can I pay?",
-    a: `Website orders are paid cash on delivery. For any other payment option, ask us on WhatsApp (${SITE_PHONE_DISPLAY}) when you place your order.`,
+    a: `Packed items are paid cash on delivery. For all other items, ask us on WhatsApp (${SITE_PHONE_DISPLAY}) about payment when you place your order.`,
   },
   {
     q: "How do I place an order?",
