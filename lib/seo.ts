@@ -199,37 +199,37 @@ type SectionSeo = { title: string; description: string };
 
 const SECTION_SEO: Record<string, SectionSeo> = {
   bakery: {
-    title: "Bakery in Rahim Yar Khan – Bread, Cake Rusk, Fruit Cake & Biscuits | Jallundhar Sweets",
+    title: "Pakistani Bakery – Bread & Cake Rusk | Jallundhar Sweets & Bakers",
     description:
-      "Fresh bread, cake rusk, fruit cake, cream cakes, biscuits and pastries in Rahim Yar Khan from Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
+      "Fresh bread, cake rusk, fruit cake, cream cakes, biscuits and pastries from Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
   },
   sweets: {
-    title: "Sweets & Mithai in Rahim Yar Khan – Order Online | Jallundhar Sweets & Bakers",
+    title: "Pakistani Sweets & Mithai | Jallundhar Sweets & Bakers",
     description:
-      "Mithai in Rahim Yar Khan since 1959: gulab jamun, barfi, sohan halwa, laddu and seasonal sweets from Jallundhar Sweets. Order online or on WhatsApp.",
+      "Gulab jamun, barfi, sohan halwa and laddu from Jallundhar Sweets & Bakers, a mithai shop since 1959. Order online or on WhatsApp.",
   },
   snacks: {
-    title: "Pizza, Burgers & Snacks in Rahim Yar Khan | Jallundhar Sweets & Bakers",
+    title: "Pizza, Burgers & Snacks | Jallundhar Sweets & Bakers",
     description:
-      "Pizza, burgers, sandwiches, patties and rolls in Rahim Yar Khan from Jallundhar Sweets & Bakers, Shahi Road. Order online or on WhatsApp.",
+      "Pizza, burgers, sandwiches, patties and rolls from Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
   },
   dairy: {
-    title: "Fresh Dairy in Rahim Yar Khan | Jallundhar Sweets & Bakers",
+    title: "Yogurt, Desi Ghee & Fresh Dairy | Jallundhar Sweets & Bakers",
     description:
-      "Fresh yogurt, desi ghee, bread and dairy in Rahim Yar Khan at Jallundhar Sweets & Bakers, Shahi Road. Order online or on WhatsApp.",
+      "Fresh yogurt, desi ghee, bread and dairy at Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
   },
   beverage: {
-    title: "Cold Drinks, Juices & Beverages in Rahim Yar Khan | Jallundhar Sweets & Bakers",
+    title: "Cold Drinks, Juices & Beverages | Jallundhar Sweets & Bakers",
     description:
-      "Soft drinks, juices, water, tea, coffee and energy drinks in Rahim Yar Khan at Jallundhar Sweets & Bakers, Shahi Road. Order online or on WhatsApp.",
+      "Soft drinks, juices, water, tea, coffee and energy drinks at Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
   },
   general: {
-    title: "General Store & Grocery in Rahim Yar Khan | Jallundhar Sweets & Bakers",
+    title: "General Store & Grocery | Jallundhar Sweets & Bakers",
     description:
-      "Groceries, biscuits, chocolates, cooking essentials and household items in Rahim Yar Khan at Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
+      "Groceries, biscuits, chocolates, cooking essentials and household items at Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
   },
   celebrations: {
-    title: "Celebration Gift Boxes & Party Items in Rahim Yar Khan | Jallundhar Sweets & Bakers",
+    title: "Celebration Gift Boxes & Party Items | Jallundhar Sweets & Bakers",
     description:
       "Gift boxes and party items (balloons, candles, birthday caps, banners and decorations) at Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
   },
@@ -238,8 +238,8 @@ const SECTION_SEO: Record<string, SectionSeo> = {
 export function sectionSeo(slug: string, name: string): SectionSeo {
   const seo = (
     SECTION_SEO[slug] ?? {
-      title: `${name} in Rahim Yar Khan | ${SITE_NAME}`,
-      description: `Shop ${name.toLowerCase()} in Rahim Yar Khan at ${SITE_NAME}, Shahi Road. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
+      title: `${name} | ${SITE_NAME}`,
+      description: `Shop ${name.toLowerCase()} at ${SITE_NAME}. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
     }
   );
   return { ...seo, description: clampText(seo.description) };
@@ -253,19 +253,19 @@ export function aisleSeo(sectionSlug: string, sectionName: string, aisleName: st
 function aisleSeoRaw(sectionSlug: string, sectionName: string, aisleName: string): SectionSeo {
   if (sectionSlug === "bakery") {
     return {
-      title: `${aisleName} – Bakery in Rahim Yar Khan | ${SITE_NAME}`,
-      description: `Buy fresh ${aisleName.toLowerCase()} in Rahim Yar Khan from the ${SITE_NAME} bakery, Shahi Road. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
+      title: `${aisleName} – Bakery | ${SITE_NAME}`,
+      description: `Fresh ${aisleName.toLowerCase()} from the ${SITE_NAME} bakery. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
     };
   }
   if (sectionSlug === "sweets") {
     return {
-      title: `${aisleName} Sweets & Mithai in Rahim Yar Khan | ${SITE_NAME}`,
-      description: `${aisleName} mithai and sweets in Rahim Yar Khan from ${SITE_NAME}, Shahi Road. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
+      title: `${aisleName} Pakistani Sweets & Mithai | ${SITE_NAME}`,
+      description: `${aisleName} mithai from ${SITE_NAME}, a mithai shop since 1959. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
     };
   }
   return {
-    title: `${aisleName} in Rahim Yar Khan – ${sectionName} | ${SITE_NAME}`,
-    description: `Shop ${aisleName.toLowerCase()} in Rahim Yar Khan at ${SITE_NAME}, Shahi Road. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
+    title: `${aisleName} – ${sectionName} | ${SITE_NAME}`,
+    description: `Shop ${aisleName.toLowerCase()} at ${SITE_NAME}. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
   };
 }
 

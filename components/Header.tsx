@@ -65,7 +65,7 @@ export default function Header({
               Jallundhar <span className="text-gold-300">Sweets &amp; Bakers</span>
             </span>
             <span className="block max-w-full truncate text-center text-[11px] font-medium leading-4 text-cream/60">
-              Shahi Road, Rahim Yar Khan
+              Since 1959
             </span>
           </div>
         </Link>

@@ -63,10 +63,7 @@ export default function CategoryProducts({
             </span>
           )}
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-            <h1 className="min-w-0 text-2xl font-bold leading-tight text-cream sm:text-3xl">
-              {name}
-              <span className="text-base font-semibold text-cream/75 sm:text-lg"> in Rahim Yar Khan</span>
-            </h1>
+            <h1 className="min-w-0 text-2xl font-bold leading-tight text-cream sm:text-3xl">{name}</h1>
             <CategoryProductCount count={counted} />
           </div>
           <BackLink />

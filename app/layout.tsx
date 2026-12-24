@@ -42,10 +42,8 @@ export const metadata: Metadata = {
     images: [OG_IMAGE],
   },
   twitter: {
+    // Title, description and image come from each page's own openGraph; set here, every page was shared as the home page.
     card: "summary_large_image",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-    images: [OG_IMAGE.url],
   },
   icons: {
     icon: [

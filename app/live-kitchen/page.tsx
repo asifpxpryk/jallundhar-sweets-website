@@ -5,7 +5,7 @@ import { OG_DEFAULTS } from "@/lib/seo";
 
 export const revalidate = 604800;
 
-const TITLE = "Live Kitchen – Fresh Pizza, Paratha Rolls, Wraps & Sandwiches | Jallundhar Rahim Yar Khan";
+const TITLE = "Live Kitchen, Rahim Yar Khan – Pizza, Paratha Rolls & Wraps | Jallundhar Sweets & Bakers";
 const DESCRIPTION =
   "Jallundhar Live Kitchen on Shahi Road, Rahim Yar Khan: pizza in three sizes, paratha rolls, wraps and sandwiches cooked to order. Order on WhatsApp.";
 

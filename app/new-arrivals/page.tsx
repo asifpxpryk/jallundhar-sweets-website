@@ -1,13 +1,18 @@
 import ShelfPage from "@/components/ShelfPage";
+import { OG_DEFAULTS } from "@/lib/seo";
 import { loadNewArrivalItems } from "@/lib/shelfItems";
 
 export const revalidate = 604800;
 
+const title = "New Arrivals | Jallundhar Sweets & Bakers";
+const description =
+  "The newest products at Jallundhar Sweets & Bakers. Order online or on WhatsApp.";
+
 export const metadata = {
-  title: "New Arrivals in Rahim Yar Khan | Jallundhar Sweets & Bakers",
-  description:
-    "The newest products at Jallundhar Sweets & Bakers, Shahi Road, Rahim Yar Khan. Order online or on WhatsApp.",
+  title,
+  description,
   alternates: { canonical: "/new-arrivals" },
+  openGraph: { ...OG_DEFAULTS, title, description, url: "/new-arrivals" },
 };
 
 /** Every product ticked "New arrival" in the admin or the shop POS, except those on deal. */

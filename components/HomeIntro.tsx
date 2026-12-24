@@ -49,8 +49,8 @@ export default function HomeIntro() {
           </h2>
           <div className="mt-4 space-y-3 text-sm leading-relaxed text-maroon-800/85 sm:text-base">
             <p>
-              {SITE_NAME} has served {SITE_CITY} from Shahi Road since 1959. Families come to us for mithai, bakery
-              items and cakes for everyday treats, weddings, Eid and other celebrations.
+              {SITE_NAME} has been in business since 1959. Families come to us for mithai, bakery items and cakes for
+              everyday treats, weddings, Eid and other celebrations.
             </p>
             <p>
               Today the shop also has a full general store and a Live Kitchen for pizza, burgers and snacks. You can

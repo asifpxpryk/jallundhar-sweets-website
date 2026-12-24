@@ -1,14 +1,19 @@
 import ShelfPage from "@/components/ShelfPage";
+import { OG_DEFAULTS } from "@/lib/seo";
 import { loadShelfItems } from "@/lib/shelfItems";
 import { hasDeal } from "@/lib/shelfRules";
 
 export const revalidate = 604800;
 
+const title = "Website Special Deals | Jallundhar Sweets & Bakers";
+const description =
+  "Every product on offer at Jallundhar Sweets & Bakers. Order online or on WhatsApp.";
+
 export const metadata = {
-  title: "Website Special Deals in Rahim Yar Khan | Jallundhar Sweets & Bakers",
-  description:
-    "Every product on offer at Jallundhar Sweets & Bakers, Shahi Road, Rahim Yar Khan. Order online or on WhatsApp.",
+  title,
+  description,
   alternates: { canonical: "/deals" },
+  openGraph: { ...OG_DEFAULTS, title, description, url: "/deals" },
 };
 
 /** Every product on deal: a website deal or a running shop offer. */

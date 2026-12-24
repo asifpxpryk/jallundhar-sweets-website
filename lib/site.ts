@@ -1,17 +1,24 @@
 export const SITE_URL = "https://www.jallundharmain.com";
 export const SITE_NAME = "Jallundhar Sweets & Bakers";
 /** Max 60 characters (search result title length). */
-export const SITE_TITLE = "Jallundhar Sweets & Bakers | Bakery in Rahim Yar Khan";
+export const SITE_TITLE = "Jallundhar Sweets & Bakers | Pakistani Mithai Since 1959";
 /** Max 155 characters (search snippet length). */
 export const SITE_DESCRIPTION =
-  "Bakery & sweets in Rahim Yar Khan since 1959: fresh bread, cakes, mithai and a general store on Shahi Road. Order online or on WhatsApp for home delivery.";
-export const OG_IMAGE = { url: "/og-share.jpg", width: 1200, height: 630, alt: "Jallundhar Sweets & Bakers shop front on Shahi Road, Rahim Yar Khan" };
+  "Jallundhar Sweets & Bakers: mithai, fresh bread and cakes since 1959. Order online or on WhatsApp, or visit us on Shahi Road, Rahim Yar Khan.";
+export const OG_IMAGE = { url: "/og-share.jpg", width: 1200, height: 630, alt: "Jallundhar Sweets & Bakers shop front" };
 export const SITE_BRAND = "Jallundhar Sweets";
+/** Other names this website goes by, for the site name Google shows above a search result. */
+export const SITE_ALTERNATE_NAMES = [SITE_BRAND, "Jallundhar Sweets and Bakers", "jallundharmain.com"];
 export const SITE_PHONE = "+923001538440";
 export const SITE_PHONE_DISPLAY = "0300 153 8440";
 export const SITE_STREET = "Shahi Road";
 /** Full street address used in structured data (matches the Google Business Profile). */
 export const SITE_STREET_ADDRESS = "22 Shahi Road";
+/**
+ * The site is written for customers all over Pakistan. The city belongs only where it is a fact a customer needs:
+ * the shop's address, the Visit and Live Kitchen pages, and where the shop delivers. lib/cityMentions.test.ts
+ * lists the files that may name it.
+ */
 export const SITE_CITY = "Rahim Yar Khan";
 export const SITE_REGION = "Punjab";
 export const SITE_COUNTRY = "PK";
