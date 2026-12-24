@@ -1,19 +1,28 @@
 export const SITE_URL = "https://www.jallundharmain.com";
 export const SITE_NAME = "Jallundhar Sweets & Bakers";
 /** Max 60 characters (search result title length). */
-export const SITE_TITLE = "Jallundhar Sweets & Bakers | Bakery in Rahim Yar Khan";
+export const SITE_TITLE = "Jallundhar Sweets & Bakers | Pakistani Sweets Since 1959";
 /** Max 155 characters (search snippet length). */
 export const SITE_DESCRIPTION =
-  "Bakery & sweets in Rahim Yar Khan since 1959: fresh bread, cakes, mithai and a general store on Shahi Road. Order online or on WhatsApp for home delivery.";
-export const OG_IMAGE = { url: "/og-share.jpg", width: 1200, height: 630, alt: "Jallundhar Sweets & Bakers shop front on Shahi Road, Rahim Yar Khan" };
+  "Jallundhar Sweets & Bakers, since 1959: sweets, bread and cakes. Order online or on WhatsApp. We deliver from Rahim Yar Khan to all over Pakistan.";
+export const OG_IMAGE = { url: "/og-share.jpg", width: 1200, height: 630, alt: "Jallundhar Sweets & Bakers shop front" };
 export const SITE_BRAND = "Jallundhar Sweets";
+/** Other names this website goes by, for the site name Google shows above a search result. */
+export const SITE_ALTERNATE_NAMES = [SITE_BRAND, "Jallundhar Sweets and Bakers", "jallundharmain.com"];
 export const SITE_PHONE = "+923001538440";
 export const SITE_PHONE_DISPLAY = "0300 153 8440";
 export const SITE_STREET = "Shahi Road";
 /** Full street address used in structured data (matches the Google Business Profile). */
 export const SITE_STREET_ADDRESS = "22 Shahi Road";
+/**
+ * The site is written for customers all over Pakistan. The city belongs only where it is a fact a customer needs:
+ * the shop's address, and the Visit and Live Kitchen pages. Delivery is not limited to the city (SITE_DELIVERY_AREA).
+ * lib/cityMentions.test.ts lists the files that may name it.
+ */
 export const SITE_CITY = "Rahim Yar Khan";
 export const SITE_REGION = "Punjab";
+/** Where the shop delivers (the owner, 24 Dec 2026): anywhere in the country, website and WhatsApp orders alike. */
+export const SITE_DELIVERY_AREA = "all over Pakistan";
 export const SITE_COUNTRY = "PK";
 export const SITE_POSTAL_CODE = "64200";
 /** Full postal address for display (footer, header, home page). */

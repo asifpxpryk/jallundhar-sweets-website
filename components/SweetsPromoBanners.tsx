@@ -6,6 +6,8 @@ import { bannerId, bannerShowsOn } from "@/lib/bannerPlacement";
 
 type Banner = {
   title: string;
+  /** Name the banner's saved pages are filed under, when the shown title has changed since. */
+  savedAs?: string;
   description: string;
   cta: string;
   href: string;
@@ -37,7 +39,7 @@ export default function SweetsPromoBanners({
   const banners: Banner[] = [
     {
       title: "Special Sweets",
-      description: "Signature mithai for your sweetest moments.",
+      description: "Signature sweets for your happiest moments.",
       cta: "Explore Special",
       href: "/sweets/special",
       image: productPhoto("4629", "/products/4629.webp"),
@@ -48,7 +50,8 @@ export default function SweetsPromoBanners({
       button: "bg-white text-[#601c2d]",
     },
     {
-      title: "Traditional Mithai",
+      title: "Traditional Sweets",
+      savedAs: "Traditional Mithai",
       description: "The classics everyone comes back for.",
       cta: "Explore Traditional",
       href: "/sweets/traditional",
@@ -105,7 +108,7 @@ export default function SweetsPromoBanners({
 
   const visibleBanners = banners
     .filter((banner) => !only || only.includes(banner.title))
-    .map((banner) => ({ ...banner, id: bannerId("sweets", banner.title) }))
+    .map((banner) => ({ ...banner, id: bannerId("sweets", banner.savedAs ?? banner.title) }))
     .filter((banner) => bannerShowsOn(visibility, banner.id, "/sweets", page));
   if (visibleBanners.length === 0) return null;
 

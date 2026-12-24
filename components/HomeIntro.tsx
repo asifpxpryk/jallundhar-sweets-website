@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { jsonLdString } from "@/lib/seo";
-import { SITE_CITY, SITE_FULL_ADDRESS, SITE_NAME, SITE_PHONE_DISPLAY, SITE_URL, SITE_WHATSAPP_URL } from "@/lib/site";
+import { SITE_DELIVERY_AREA, SITE_FULL_ADDRESS, SITE_NAME, SITE_PHONE_DISPLAY, SITE_URL, SITE_WHATSAPP_URL } from "@/lib/site";
 
 const FAQS: { q: string; a: string }[] = [
   {
     q: "Which areas do you deliver to?",
-    a: `We deliver to homes in ${SITE_CITY}. Send your address on WhatsApp (${SITE_PHONE_DISPLAY}) and we will confirm whether we can reach you.`,
+    a: `We deliver ${SITE_DELIVERY_AREA}. Order on this website or send your address on WhatsApp (${SITE_PHONE_DISPLAY}).`,
   },
   {
     q: "How do I order a custom cake?",
@@ -17,7 +17,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "How can I pay?",
-    a: `Website orders are paid cash on delivery. For any other payment option, ask us on WhatsApp (${SITE_PHONE_DISPLAY}) when you place your order.`,
+    a: `Packed items are paid cash on delivery. For all other items, ask us on WhatsApp (${SITE_PHONE_DISPLAY}) about payment when you place your order.`,
   },
   {
     q: "How do I place an order?",
@@ -49,8 +49,8 @@ export default function HomeIntro() {
           </h2>
           <div className="mt-4 space-y-3 text-sm leading-relaxed text-maroon-800/85 sm:text-base">
             <p>
-              {SITE_NAME} has served {SITE_CITY} from Shahi Road since 1959. Families come to us for mithai, bakery
-              items and cakes for everyday treats, weddings, Eid and other celebrations.
+              {SITE_NAME} has been in business since 1959. Families come to us for sweets, bakery items and cakes for
+              everyday treats, weddings, Eid and other celebrations.
             </p>
             <p>
               Today the shop also has a full general store and a Live Kitchen for pizza, burgers and snacks. You can
@@ -58,7 +58,7 @@ export default function HomeIntro() {
               <a href={SITE_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-maroon-900 underline underline-offset-2">
                 WhatsApp
               </a>{" "}
-              for home delivery in {SITE_CITY}.
+              for home delivery {SITE_DELIVERY_AREA}.
             </p>
           </div>
           <address className="mt-4 text-sm font-semibold not-italic text-maroon-900 sm:text-base">{SITE_FULL_ADDRESS}</address>

@@ -1,7 +1,9 @@
 import {
   SHOP_HOURS,
   SHOP_MAP_URL,
+  SITE_ALTERNATE_NAMES,
   SITE_FOUNDING_YEAR,
+  SITE_FULL_ADDRESS,
   SITE_PHONE_INTL,
   SITE_POSTAL_CODE,
   SITE_CITY,
@@ -25,8 +27,10 @@ export default function LocalBusinessJsonLd() {
         "@type": "Bakery",
         "@id": `${SITE_URL}/#bakery`,
         name: SITE_NAME,
-        alternateName: ["Jallundhar Sweets", "Jallundhar Sweets and Bakers"],
+        alternateName: SITE_ALTERNATE_NAMES,
         description: SITE_DESCRIPTION,
+        // Tells this shop apart from other businesses with a similar name.
+        disambiguatingDescription: `Sweet shop, bakery and general store at ${SITE_FULL_ADDRESS}, in business since ${SITE_FOUNDING_YEAR}. Its website is ${SITE_URL}.`,
         url: SITE_URL,
         logo: `${SITE_URL}/logo.png`,
         image: [`${SITE_URL}/og-share.jpg`, `${SITE_URL}/images/shop-exterior.webp`, `${SITE_URL}/hero.webp`],
@@ -34,7 +38,7 @@ export default function LocalBusinessJsonLd() {
         foundingDate: SITE_FOUNDING_YEAR,
         priceRange: "Rs 1–2,000",
         currenciesAccepted: "PKR",
-        servesCuisine: ["Bakery", "Pakistani Sweets", "Mithai", "Cakes", "Fast Food"],
+        servesCuisine: ["Bakery", "Pakistani Sweets", "Cakes", "Fast Food"],
         address: {
           "@type": "PostalAddress",
           streetAddress: SITE_STREET_ADDRESS,
@@ -49,7 +53,7 @@ export default function LocalBusinessJsonLd() {
           longitude: SITE_GEO.longitude,
         },
         hasMap: SHOP_MAP_URL,
-        areaServed: { "@type": "City", name: SITE_CITY },
+        areaServed: { "@type": "Country", name: "Pakistan" },
         sameAs: [SITE_FACEBOOK_URL],
         ...(SHOP_HOURS
           ? {
@@ -94,6 +98,7 @@ export default function LocalBusinessJsonLd() {
         "@id": `${SITE_URL}/#website`,
         url: SITE_URL,
         name: SITE_NAME,
+        alternateName: SITE_ALTERNATE_NAMES,
         inLanguage: "en-PK",
         publisher: { "@id": `${SITE_URL}/#bakery` },
       },

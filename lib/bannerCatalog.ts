@@ -19,13 +19,14 @@ export type BannerPageOption = {
 };
 
 export function bannerOptions(visibility: StoreVisibility): BannerOption[] {
+  // A third entry is the older name the banner's saved pages are filed under.
   const sweets: BannerOption[] = [
     ["Special Sweets", "/products/4629.webp"],
-    ["Traditional Mithai", "/products/4620.webp"],
+    ["Traditional Sweets", "/products/4620.webp", "Traditional Mithai"],
     ["Seasonal Sweets", "/sweets-aisles/seasonal.webp"],
     ["Sugarfree Sweets", "/sweets-aisles/sugarfree.webp"],
     ["Akhroti Sohan Halwa", "/products/4661.webp"],
-  ].map(([title, image]) => ({ id: bannerId("sweets", title), title, source: "Sweets", defaultPage: "/sweets", image }));
+  ].map(([title, image, savedAs]) => ({ id: bannerId("sweets", savedAs ?? title), title, source: "Sweets", defaultPage: "/sweets", image }));
 
   const bakery: BannerOption[] = [
     ["Birthday & Special Cakes", "/bakery-aisles/cream-cakes-banner.webp"],

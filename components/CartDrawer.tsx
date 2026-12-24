@@ -394,7 +394,7 @@ export default function CartDrawer() {
                   rows={3}
                   value={form.address}
                   onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
-                  placeholder="Full home/office address, Rahim Yar Khan"
+                  placeholder="House or office, street, area and city"
                 />
               </div>
               {canLocate ? (

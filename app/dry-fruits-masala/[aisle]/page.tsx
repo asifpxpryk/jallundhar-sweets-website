@@ -14,8 +14,8 @@ export function generateStaticParams() {
 export function generateMetadata({ params }: Props): Metadata {
   const aisle = loosePackAisle(params.aisle);
   if (!aisle) return {};
-  const title = `${aisle.name} 250g Packs in Rahim Yar Khan | Jallundhar Sweets & Bakers`;
-  const description = `${aisle.name} in 250g packs in Rahim Yar Khan from Jallundhar Sweets & Bakers, Shahi Road. Order online or on WhatsApp.`;
+  const title = `${aisle.name} 250g Packs | Jallundhar Sweets & Bakers`;
+  const description = `${aisle.name} in 250g packs at Jallundhar Sweets & Bakers. Order online or on WhatsApp.`;
   return {
     title,
     description,

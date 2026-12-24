@@ -3,8 +3,8 @@ import Link from "next/link";
 import { OG_DEFAULTS } from "@/lib/seo";
 import { SITE_CITY, SITE_NAME, SITE_PHONE_DISPLAY, SITE_STREET_ADDRESS } from "@/lib/site";
 
-const TITLE = `Return & Refund Policy | ${SITE_NAME}, ${SITE_CITY}`;
-const DESCRIPTION = `Returns and refunds at ${SITE_NAME}, ${SITE_CITY}. Report damaged or wrong items within 24 hours on WhatsApp for a replacement or refund.`;
+const TITLE = `Return & Refund Policy | ${SITE_NAME}`;
+const DESCRIPTION = `Returns and refunds at ${SITE_NAME}. Report damaged or wrong items within 24 hours on WhatsApp for a replacement or refund.`;
 const WHATSAPP_URL = "https://wa.me/923001538440";
 
 export const metadata: Metadata = {
@@ -53,7 +53,7 @@ export default function ReturnPolicyPage() {
 
       <Section title="Perishable food items">
         <p>
-          Sweets (mithai), bakery and other food items are perishable. For hygiene and food-safety reasons they cannot
+          Sweets, bakery and other food items are perishable. For hygiene and food-safety reasons they cannot
           be returned or exchanged once they have been delivered or collected, except in the cases below.
         </p>
       </Section>

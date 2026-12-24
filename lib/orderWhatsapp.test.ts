@@ -22,6 +22,7 @@ test("the link opens the shop's chat with the order in it", () => {
   assert.match(text, /Name: Ali\n/);
   assert.match(text, /Address: Street 1 & 2\n/);
   assert.match(text, /• Milky Bread x2 — Rs\. 400/);
+  assert.match(text, /Delivery: all over Pakistan\. Charge confirmed on this chat\./);
   assert.match(text, /Track: .*50/);
 });
 

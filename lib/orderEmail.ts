@@ -62,7 +62,8 @@ export function orderEmailHtml(order: OrderEmail): string {
     row("Phone", order.phone),
     row("Address", order.address),
     row("Location", order.location),
-    row("Payment", order.paymentMethod === "advance" ? "Advance" : "Cash on delivery"),
+    // "cod" is only the default the cart sends: the customer never picks it, and it holds for packed items alone.
+    row("Payment", order.paymentMethod === "advance" ? "Advance" : "Cash on delivery for packed items only"),
     row("Notes", order.notes),
     `</table>`,
     `<table style="border-collapse:collapse;min-width:320px">`,
