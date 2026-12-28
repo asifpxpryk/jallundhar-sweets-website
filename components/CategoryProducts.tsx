@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { hasCatalogPhoto, keepsComingSoonCards } from "@/lib/catalogPhoto";
+import { SITE_CITY } from "@/lib/site";
 import type { MenuItem } from "@/lib/types";
 import BackLink from "./BackLink";
 import HashScroll from "./HashScroll";
@@ -63,7 +64,10 @@ export default function CategoryProducts({
             </span>
           )}
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-            <h1 className="min-w-0 text-2xl font-bold leading-tight text-cream sm:text-3xl">{name}</h1>
+            <h1 className="min-w-0 text-2xl font-bold leading-tight text-cream sm:text-3xl">
+              {name}
+              <span className="text-base font-semibold text-cream/75 sm:text-lg"> in {SITE_CITY}</span>
+            </h1>
             <CategoryProductCount count={counted} />
           </div>
           <BackLink />

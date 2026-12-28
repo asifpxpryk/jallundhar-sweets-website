@@ -1,4 +1,4 @@
-import { OG_IMAGE, SITE_BRAND, SITE_DELIVERY_AREA, SITE_NAME, SITE_PHONE_DISPLAY, SITE_URL } from "@/lib/site";
+import { OG_IMAGE, SITE_BRAND, SITE_CITY, SITE_DELIVERY_AREA, SITE_NAME, SITE_PHONE_DISPLAY, SITE_URL } from "@/lib/site";
 import type { MenuItem } from "@/lib/types";
 import generatedDescriptions from "@/data/product-descriptions.json";
 import { isOwnProduct } from "@/lib/ownProduct";
@@ -199,37 +199,37 @@ type SectionSeo = { title: string; description: string };
 
 const SECTION_SEO: Record<string, SectionSeo> = {
   bakery: {
-    title: "Pakistani Bakery – Bread & Cake Rusk | Jallundhar Sweets & Bakers",
+    title: `Bakery in ${SITE_CITY} – Bread, Cake Rusk, Fruit Cake & Biscuits | ${SITE_NAME}`,
     description:
       "Bread, cake rusk, fruit cake, cream cakes, biscuits and pastries. Order online or on WhatsApp, with delivery all over Pakistan.",
   },
   sweets: {
-    title: "Sweets Delivery All Over Pakistan | Jallundhar Sweets & Bakers",
+    title: `Sweets in ${SITE_CITY} – Order Online | ${SITE_NAME}`,
     description:
       "Gulab jamun, barfi, sohan halwa and laddu from a sweet shop open since 1959. Order online or on WhatsApp, with delivery all over Pakistan.",
   },
   snacks: {
-    title: "Pizza, Burgers & Snacks | Jallundhar Sweets & Bakers",
+    title: `Pizza, Burgers & Snacks in ${SITE_CITY} | ${SITE_NAME}`,
     description:
       "Pizza, burgers, sandwiches, patties and rolls from Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
   },
   dairy: {
-    title: "Yogurt, Desi Ghee & Fresh Dairy | Jallundhar Sweets & Bakers",
+    title: `Fresh Dairy in ${SITE_CITY} | ${SITE_NAME}`,
     description:
       "Fresh yogurt, desi ghee, bread and dairy at Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
   },
   beverage: {
-    title: "Cold Drinks, Juices & Beverages | Jallundhar Sweets & Bakers",
+    title: `Cold Drinks, Juices & Beverages in ${SITE_CITY} | ${SITE_NAME}`,
     description:
       "Soft drinks, juices, water, tea, coffee and energy drinks at Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
   },
   general: {
-    title: "General Store & Grocery | Jallundhar Sweets & Bakers",
+    title: `General Store & Grocery in ${SITE_CITY} | ${SITE_NAME}`,
     description:
       "Groceries, biscuits, chocolates, cooking essentials and household items at Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
   },
   celebrations: {
-    title: "Celebration Gift Boxes & Party Items | Jallundhar Sweets & Bakers",
+    title: `Celebration Gift Boxes & Party Items in ${SITE_CITY} | ${SITE_NAME}`,
     description:
       "Gift boxes and party items (balloons, candles, birthday caps, banners and decorations) at Jallundhar Sweets & Bakers. Order online or on WhatsApp.",
   },
@@ -238,7 +238,7 @@ const SECTION_SEO: Record<string, SectionSeo> = {
 export function sectionSeo(slug: string, name: string): SectionSeo {
   const seo = (
     SECTION_SEO[slug] ?? {
-      title: `${name} | ${SITE_NAME}`,
+      title: `${name} in ${SITE_CITY} | ${SITE_NAME}`,
       description: `Shop ${name.toLowerCase()} at ${SITE_NAME}. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
     }
   );
@@ -253,18 +253,18 @@ export function aisleSeo(sectionSlug: string, sectionName: string, aisleName: st
 function aisleSeoRaw(sectionSlug: string, sectionName: string, aisleName: string): SectionSeo {
   if (sectionSlug === "bakery") {
     return {
-      title: `${aisleName} – Bakery | ${SITE_NAME}`,
+      title: `${aisleName} – Bakery in ${SITE_CITY} | ${SITE_NAME}`,
       description: `Fresh ${aisleName.toLowerCase()} from the ${SITE_NAME} bakery. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
     };
   }
   if (sectionSlug === "sweets") {
     return {
-      title: `${aisleName} Pakistani Sweets | ${SITE_NAME}`,
+      title: `${aisleName} Sweets in ${SITE_CITY} | ${SITE_NAME}`,
       description: `${aisleName} sweets from ${SITE_NAME}, since 1959. Order online or on WhatsApp, with delivery ${SITE_DELIVERY_AREA}.`,
     };
   }
   return {
-    title: `${aisleName} – ${sectionName} | ${SITE_NAME}`,
+    title: `${aisleName} in ${SITE_CITY} – ${sectionName} | ${SITE_NAME}`,
     description: `Shop ${aisleName.toLowerCase()} at ${SITE_NAME}. Order online or on WhatsApp ${SITE_PHONE_DISPLAY}.`,
   };
 }

@@ -3,13 +3,15 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { aisleSeo, OG_DEFAULTS, sectionSeo } from "./seo";
+import { aisleSeo, OG_DEFAULTS, productDescription, productMetaDescription, productTitle, sectionSeo } from "./seo";
+import type { MenuItem } from "./types";
 import { listAisles, listSections } from "./categoryCatalog";
 import { SITE_ALTERNATE_NAMES, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "./site";
 
 /**
- * The site is written for customers all over Pakistan, so the city is named only where they need it.
- * Adding a file here means it states the shop's address or its Live Kitchen. Delivery is all over Pakistan.
+ * The home page and category pages name the city in the title and the big heading, because people in the city search
+ * for "bakery in Rahim Yar Khan" (the owner, 28 Dec 2026). Elsewhere it is named only for the address and the
+ * Live Kitchen. Product titles and texts never name it, and delivery is all over Pakistan.
  */
 const MAY_NAME_THE_CITY = new Set([
   "lib/site.ts", // the address itself, and where orders are sent from in the home page description
@@ -20,6 +22,15 @@ const MAY_NAME_THE_CITY = new Set([
   "components/LocalBusinessJsonLd.tsx", // address for Google
   "components/HomeIntro.tsx", // address
   "lib/shopExteriorBanner.ts", // banner inviting people to the shop
+  // Titles and headings:
+  "lib/seo.ts",
+  "components/Hero.tsx",
+  "components/CategoryProducts.tsx",
+  "app/categories/page.tsx",
+  "app/deals/page.tsx",
+  "app/new-arrivals/page.tsx",
+  "app/dry-fruits-masala/page.tsx",
+  "app/dry-fruits-masala/[aisle]/page.tsx",
 ]);
 
 const CITY = /rahim\s*yar\s*khan|shahi road|SITE_CITY|SITE_STREET|SITE_FULL_ADDRESS/i;
@@ -36,7 +47,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-test("the city is named only where the address is given", () => {
+test("the city is named only in page titles, headings and the address", () => {
   const files = [...sourceFiles("app"), ...sourceFiles("components"), ...sourceFiles("lib"), "public/manifest.json"];
   assert.ok(files.length > 100);
   const extra = files.filter(
@@ -51,10 +62,10 @@ const pages = listSections(state).flatMap((section) => [
   ...listAisles(state, section.slug).map((aisle) => aisleSeo(section.slug, section.name, aisle.name)),
 ]);
 
-test("every category page is titled for the whole country, under one site name", () => {
+test("every category page names the city in its title, under one site name", () => {
   assert.ok(pages.length > 50);
   for (const page of [...pages, sectionSeo("new-section", "New Section")]) {
-    assert.doesNotMatch(`${page.title} ${page.description}`, /rahim yar khan|shahi road/i);
+    assert.match(page.title, / in Rahim Yar Khan( –| \|)/, page.title);
     assert.ok(page.title.endsWith(` | ${SITE_NAME}`), page.title);
     assert.ok(page.description.length <= 155, page.description);
   }
@@ -66,7 +77,8 @@ test("delivery is never limited to one city", () => {
     assert.doesNotMatch(readFileSync(path.join(root, file), "utf8"), limited, file);
   }
   assert.match(SITE_DESCRIPTION, /all over Pakistan/);
-  assert.match(sectionSeo("sweets", "Sweets").title, /All Over Pakistan/);
+  assert.match(sectionSeo("sweets", "Sweets").description, /all over Pakistan/);
+  assert.match(sectionSeo("bakery", "Bakery").description, /all over Pakistan/);
 });
 
 test("sweets is the one word used, never mithai beside it", () => {
@@ -75,6 +87,20 @@ test("sweets is the one word used, never mithai beside it", () => {
       .replace(/^\s*(?:\/\*\*?|\*|\/\/).*$/gm, "") // comments
       .replace(/savedAs: "[^"]*"/g, "");
     assert.doesNotMatch(copy, /mithai/i, file);
+  }
+});
+
+test("category and home headings name the city", () => {
+  const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+  assert.match(read("components/CategoryProducts.tsx"), /<h1[\s\S]*?in \{SITE_CITY\}[\s\S]*?<\/h1>/);
+  assert.match(read("components/Hero.tsx"), /<h1[^>]*>\s*Best Bakery &amp; Sweets in Rahim Yar Khan – Delivery All Over Pakistan\s*<\/h1>/);
+  assert.match(SITE_TITLE, /Bakery in Rahim Yar Khan/);
+});
+
+test("product titles and texts leave the city out", () => {
+  const item = { id: "x", name: "Akhroti Sohan Halwa — 1 kg", price: 2100 } as MenuItem;
+  for (const text of [productTitle(item), productDescription(item, "sweets"), productMetaDescription(item, "sweets")]) {
+    assert.doesNotMatch(text, CITY);
   }
 });
 

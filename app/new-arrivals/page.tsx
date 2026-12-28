@@ -1,10 +1,11 @@
 import ShelfPage from "@/components/ShelfPage";
 import { OG_DEFAULTS } from "@/lib/seo";
+import { SITE_CITY, SITE_NAME } from "@/lib/site";
 import { loadNewArrivalItems } from "@/lib/shelfItems";
 
 export const revalidate = 604800;
 
-const title = "New Arrivals | Jallundhar Sweets & Bakers";
+const title = `New Arrivals in ${SITE_CITY} | ${SITE_NAME}`;
 const description =
   "The newest products at Jallundhar Sweets & Bakers. Order online or on WhatsApp.";
 

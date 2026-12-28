@@ -1,7 +1,7 @@
 export const SITE_URL = "https://www.jallundharmain.com";
 export const SITE_NAME = "Jallundhar Sweets & Bakers";
 /** Max 60 characters (search result title length). */
-export const SITE_TITLE = "Jallundhar Sweets & Bakers | Pakistani Sweets Since 1959";
+export const SITE_TITLE = "Jallundhar Sweets & Bakers | Bakery in Rahim Yar Khan";
 /** Max 155 characters (search snippet length). */
 export const SITE_DESCRIPTION =
   "Jallundhar Sweets & Bakers, since 1959: sweets, bread and cakes. Order online or on WhatsApp. We deliver from Rahim Yar Khan to all over Pakistan.";
@@ -15,8 +15,9 @@ export const SITE_STREET = "Shahi Road";
 /** Full street address used in structured data (matches the Google Business Profile). */
 export const SITE_STREET_ADDRESS = "22 Shahi Road";
 /**
- * The site is written for customers all over Pakistan. The city belongs only where it is a fact a customer needs:
- * the shop's address, and the Visit and Live Kitchen pages. Delivery is not limited to the city (SITE_DELIVERY_AREA).
+ * People in the city find the shop by searching "bakery in Rahim Yar Khan" and the like, so the home page and every
+ * category page name it in the title and the big heading (the owner, 28 Dec 2026). It is also on the address, Visit
+ * and Live Kitchen pages. Product titles and texts leave it out, and delivery is never limited to it (SITE_DELIVERY_AREA).
  * lib/cityMentions.test.ts lists the files that may name it.
  */
 export const SITE_CITY = "Rahim Yar Khan";
