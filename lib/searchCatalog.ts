@@ -4,7 +4,7 @@ import { loadAllMenuItemsCached, loadMenu } from "@/lib/loadMenu";
 import { itemsForPlacement } from "@/lib/itemPlacement";
 import { beveragePreviewItems, tagBeverageItems } from "@/lib/posBeveragePreview";
 import { looseSearchCategories } from "@/lib/loosePacks";
-import { homeShelf, loadStoreVisibility } from "@/lib/storeVisibility";
+import { homeShelf, loadStoreVisibility, type StoreVisibility } from "@/lib/storeVisibility";
 import type { MenuCategory, MenuItem } from "@/lib/types";
 
 function dedupe(items: MenuItem[]): MenuItem[] {
@@ -22,7 +22,11 @@ function dedupe(items: MenuItem[]): MenuItem[] {
 export async function loadSearchCatalog(): Promise<MenuCategory[]> {
   const visibility = await loadStoreVisibility();
   const [categories, overrides] = await Promise.all([loadMenu(), loadAllMenuItemsCached()]);
+  return searchCatalogFrom(visibility, categories, overrides);
+}
 
+/** The same catalogue from a menu that is already read (the sitemap reads the rows once and passes them in). */
+export function searchCatalogFrom(visibility: StoreVisibility, categories: MenuCategory[], overrides: MenuItem[]): MenuCategory[] {
   const sections = listSections(visibility)
     .filter((section) => !section.hidden)
     .map((section, index) => {

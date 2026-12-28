@@ -2,6 +2,7 @@ import { menuScopedCache } from "@/lib/menuScope";
 import { scopedMemo } from "@/lib/scopedMemo";
 import { loadSearchCatalog } from "@/lib/searchCatalog";
 import { productSlug } from "@/lib/productSlug";
+import type { MenuCategory } from "@/lib/types";
 import legacySlugs from "@/data/product-legacy-slugs.json";
 
 type SlugIndex = {
@@ -17,7 +18,10 @@ const LEGACY_BY_SLUG: Record<string, string> = Object.fromEntries(
 );
 
 async function buildSlugIndex(): Promise<SlugIndex> {
-  const catalog = await loadSearchCatalog();
+  return slugIndexOf(await loadSearchCatalog());
+}
+
+export function slugIndexOf(catalog: MenuCategory[]): SlugIndex {
   const bySlug: Record<string, string> = {};
   const byId: Record<string, string> = {};
   const add = (id: string, name: string, categoryId: string, sectionSlug: string) => {

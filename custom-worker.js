@@ -1,7 +1,7 @@
 // @ts-nocheck: resolved by wrangler when it bundles .open-next/worker.js
 import openNext from "./.open-next/worker.js";
 import { isJunkPath } from "./lib/junkPath.ts";
-import { staleSince, tooStaleToServe } from "./lib/staleCopy.ts";
+import { answersFromLastCopy, rebuildsWhenTooOld, staleSince, tooStaleToServe } from "./lib/staleCopy.ts";
 import { browserCacheControl } from "./lib/browserCache.ts";
 
 export { DOQueueHandler } from "./.open-next/worker.js";
@@ -104,8 +104,8 @@ const SKIP = /^\/(api|account|admin|order|hisab|_next)(\/|$)/;
  * while a fresh one is built in the background, so search answers right away. Once a copy has been out
  * of date for a few minutes (lib/staleCopy.ts), the background build evidently isn't landing, so the
  * next visitor's request builds it in the foreground instead; the old copy is only a fallback then.
+ * The sitemap is answered the same way, but never built in the foreground.
  */
-const STALE_OK = /^\/api\/(catalog|menu)$/;
 const STALE_EDGE_TTL_S = 60;
 // Old product ids are redirected by middleware.ts; keep them away from the fast path.
 const LEGACY_PRODUCT = /^\/product\/(pos-.+|item-.+|\d+|cream-cake-oreo-2-pound)$/;
@@ -338,7 +338,7 @@ async function handlePage(request, env, ctx, url) {
     }
     if (
       request.method !== "GET" ||
-      (SKIP.test(url.pathname) && !STALE_OK.test(url.pathname)) ||
+      (SKIP.test(url.pathname) && !answersFromLastCopy(url.pathname)) ||
       LEGACY_PRODUCT.test(url.pathname) ||
       (url.pathname !== "/" && url.pathname.endsWith("/")) ||
       request.headers.has("next-action") ||
@@ -367,7 +367,7 @@ async function handlePage(request, env, ctx, url) {
     try {
       // Pages too: a POS refresh drops every product page at once, and rebuilding one takes 6-8 s, so
       // the last copy is shown while the fresh one is built.
-      const found = await fromR2(env, url, rsc, true, STALE_OK.test(url.pathname));
+      const found = await fromR2(env, url, rsc, true, answersFromLastCopy(url.pathname));
       if (found) {
         response = found.response;
         stale = found.stale;
@@ -383,7 +383,7 @@ async function handlePage(request, env, ctx, url) {
       const page = await notFoundPage(env);
       if (page) return page;
     }
-    if (stale && STALE_OK.test(url.pathname) && tooStaleToServe(since, Date.now())) {
+    if (stale && rebuildsWhenTooOld(url.pathname) && tooStaleToServe(since, Date.now())) {
       // The background builds haven't replaced this list for minutes: build it now, while this visitor
       // waits, and fall back to the old copy only if that fails too.
       let fresh = null;

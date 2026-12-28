@@ -1,20 +1,29 @@
 import type { MetadataRoute } from "next";
 import { listAisles, listSections } from "@/lib/categoryCatalog";
 import { LOOSE_PACK_AISLES, LOOSE_PACK_SECTION } from "@/lib/loosePacks";
-import { loadSearchCatalog } from "@/lib/searchCatalog";
+import { catalogFromRows, loadListingRows } from "@/lib/loadMenu";
+import { searchCatalogFrom } from "@/lib/searchCatalog";
 import { SITE_URL } from "@/lib/site";
 import { PRODUCT_CANONICAL_ALIASES } from "@/lib/seo";
-import { loadStoreVisibility } from "@/lib/storeVisibility";
-import { loadSlugIndex } from "@/lib/productSlugIndex";
-import { loadEmptySectionSlugs } from "@/lib/emptySections";
+import { slugIndexOf } from "@/lib/productSlugIndex";
+import { emptySectionSlugsIn } from "@/lib/emptySections";
 
 export const revalidate = 604800;
 
 type Entry = { priority: number; changeFrequency: "daily" | "weekly" };
 
+/**
+ * The menu is read once and everything below is worked out from that one copy. React's `cache` does not
+ * work outside pages, so asking for the catalogue, the slugs and the empty sections separately read all
+ * 4,300 rows about six times in one request, and the Worker sometimes ran out of its limits: Google got
+ * an error instead of the sitemap. custom-worker.js also answers with the last saved copy while a new
+ * one is built (lib/staleCopy.ts).
+ */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [visibility, emptySections] = await Promise.all([loadStoreVisibility(), loadEmptySectionSlugs()]);
-  const empty = new Set(emptySections);
+  const { visibility, categories, overrides } = await catalogFromRows(await loadListingRows(), "cached");
+  const catalog = searchCatalogFrom(visibility, categories, overrides);
+  const slugs = slugIndexOf(catalog);
+  const empty = new Set(emptySectionSlugsIn(catalog));
   const paths = new Map<string, Entry>([
     ["/", { priority: 1, changeFrequency: "daily" }],
     ["/categories", { priority: 0.6, changeFrequency: "weekly" }],
@@ -40,7 +49,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     paths.set(aisle.href, { priority: 0.7, changeFrequency: "daily" });
   }
 
-  const [catalog, slugs] = await Promise.all([loadSearchCatalog(), loadSlugIndex()]);
   for (const category of catalog) {
     const key = category.slug === "bakery" || category.slug === "sweets";
     for (const item of category.items) {

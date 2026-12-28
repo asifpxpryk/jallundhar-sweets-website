@@ -7,6 +7,25 @@
 export const STALE_COPY_LIMIT_S = 300;
 
 /**
+ * The sitemap is answered from its last saved copy however old that is, and never rebuilt while a visitor
+ * waits: a rebuild that runs out of the Worker's limits ends the whole request, so there would be no
+ * chance to fall back to the old copy, and Google would get an error. A product added a moment ago can
+ * wait for the background build.
+ */
+const LAST_COPY_ALWAYS = /^\/sitemap\.xml$/;
+const LAST_COPY_FOR_A_WHILE = /^\/api\/(catalog|menu)$/;
+
+/** Files and lists (not pages) that custom-worker.js may answer from their last saved copy. */
+export function answersFromLastCopy(pathname: string): boolean {
+  return LAST_COPY_ALWAYS.test(pathname) || LAST_COPY_FOR_A_WHILE.test(pathname);
+}
+
+/** Those of them that are rebuilt while the visitor waits once the copy is older than the limit above. */
+export function rebuildsWhenTooOld(pathname: string): boolean {
+  return LAST_COPY_FOR_A_WHILE.test(pathname);
+}
+
+/**
  * When a saved copy went out of date, in ms since the epoch, or null when it hasn't:
  * the first revalidation of one of its tags after it was written, or its revalidate time running out.
  */
