@@ -104,7 +104,8 @@ const SKIP = /^\/(api|account|admin|order|hisab|_next)(\/|$)/;
  * while a fresh one is built in the background, so search answers right away. Once a copy has been out
  * of date for a few minutes (lib/staleCopy.ts), the background build evidently isn't landing, so the
  * next visitor's request builds it in the foreground instead; the old copy is only a fallback then.
- * The sitemap is answered the same way, but never built in the foreground.
+ * The Google Shopping list follows the same rules. The sitemap is answered the same way, but never built
+ * in the foreground.
  */
 const STALE_EDGE_TTL_S = 60;
 // Old product ids are redirected by middleware.ts; keep them away from the fast path.

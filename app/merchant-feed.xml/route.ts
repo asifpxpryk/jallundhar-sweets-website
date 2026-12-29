@@ -1,6 +1,6 @@
 import { listAisles } from "@/lib/categoryCatalog";
-import { loadSearchCatalog } from "@/lib/searchCatalog";
-import { loadStoreVisibility } from "@/lib/storeVisibility";
+import { catalogFromRows, loadListingRows } from "@/lib/loadMenu";
+import { searchCatalogFrom } from "@/lib/searchCatalog";
 import {
   absoluteUrl,
   displayOffer,
@@ -11,11 +11,11 @@ import {
   productPath,
   PRODUCT_CANONICAL_ALIASES,
 } from "@/lib/seo";
-import { feedDescription, feedGtin, feedProductType, feedTitle, loadBrandLookup } from "@/lib/merchantFeed";
+import { brandRecordFrom, feedDescription, feedGtin, feedProductType, feedTitle } from "@/lib/merchantFeed";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 // Rebuilt from the live catalog (aisle items + Supabase menu overrides) at most once an hour.
-import { loadSlugIndex } from "@/lib/productSlugIndex";
+import { slugIndexOf } from "@/lib/productSlugIndex";
 
 export const revalidate = 604800;
 // Regeneration reads Supabase (12s timeout) plus ~2,200 items; give it headroom so a slow fetch never 500s.
@@ -35,8 +35,15 @@ function clip(value: string, max: number) {
   return value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
 }
 
+/**
+ * The menu is read once and the catalogue, slugs and brands are all worked out from that one copy, as in
+ * app/sitemap.ts (React's `cache` does not work here, so asking for each separately read it several times
+ * over). custom-worker.js answers with the last saved copy while a new one is built (lib/staleCopy.ts).
+ */
 export async function GET() {
-  const [catalog, visibility, slugs] = await Promise.all([loadSearchCatalog(), loadStoreVisibility(), loadSlugIndex()]);
+  const { visibility, categories, overrides } = await catalogFromRows(await loadListingRows(), "cached");
+  const catalog = searchCatalogFrom(visibility, categories, overrides);
+  const slugs = slugIndexOf(catalog);
   const aisleNames = new Map<string, string>();
   for (const category of catalog) {
     for (const aisle of listAisles(visibility, category.slug)) aisleNames.set(`${category.slug}:${aisle.slug}`, aisle.name);
@@ -84,7 +91,7 @@ export async function GET() {
     }
   }
 
-  const brandLookup = await loadBrandLookup();
+  const brandLookup = brandRecordFrom(catalog);
 
   for (const { item, category, price, inStock, image } of candidates) {
     const aisleName = item.search_aisle
@@ -95,7 +102,7 @@ export async function GET() {
     const productType = feedProductType(safe?.productType ?? (aisleName ? `${category.name} > ${aisleName}` : category.name));
     const title = feedTitle(safe?.title ?? item.name);
     if (title !== (safe?.title ?? item.name)) retitled += 1;
-    const brand = safe?.brand ?? brandLookup.get(item.id) ?? null;
+    const brand = safe?.brand ?? brandLookup[item.id] ?? null;
     if (!brand) noBrand += 1;
     else if (brand === "Jallundhar Sweets") ownBrand += 1;
     else otherBrand += 1;

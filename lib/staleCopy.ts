@@ -13,7 +13,12 @@ export const STALE_COPY_LIMIT_S = 300;
  * wait for the background build.
  */
 const LAST_COPY_ALWAYS = /^\/sitemap\.xml$/;
-const LAST_COPY_FOR_A_WHILE = /^\/api\/(catalog|menu)$/;
+/**
+ * The Google Shopping list carries prices and stock, and Google reads it about once a day: an old copy
+ * would show it yesterday's prices, so like the search lists it is rebuilt first when it is out of date for
+ * longer than the limit above, and the old copy is the answer when that rebuild fails.
+ */
+const LAST_COPY_FOR_A_WHILE = /^\/(api\/(catalog|menu)|merchant-feed\.xml)$/;
 
 /** Files and lists (not pages) that custom-worker.js may answer from their last saved copy. */
 export function answersFromLastCopy(pathname: string): boolean {

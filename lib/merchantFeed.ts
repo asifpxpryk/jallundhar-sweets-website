@@ -4,7 +4,7 @@ import { loadSearchCatalog } from "@/lib/searchCatalog";
 import { buildBrandIndex } from "@/lib/catalogBrand";
 import { SITE_BRAND, SITE_NAME } from "@/lib/site";
 import { isOwnProduct } from "@/lib/ownProduct";
-import type { MenuItem } from "@/lib/types";
+import type { MenuCategory, MenuItem } from "@/lib/types";
 
 /** Feed-only helpers (Merchant Center). Site names, prices and pages are not affected. */
 
@@ -39,12 +39,10 @@ export function gtinProperty(gtin: string): "gtin8" | "gtin12" | "gtin13" | "gti
 }
 
 /**
- * Brand per product id, computed once per render from the whole visible catalog (same rule as the feed:
+ * Brand per product id, worked out from the whole visible catalog (same rule as the feed:
  * ours for own sections, explicit company, or a brand detected from the aisle's product names).
  */
-const loadBrandRecord = menuScopedCache(
-  async () => {
-  const catalog = await loadSearchCatalog();
+export function brandRecordFrom(catalog: MenuCategory[]): Record<string, string | null> {
   const seen = new Set<string>();
   const entries: { item: MenuItem; section: string; aisle: string }[] = [];
   for (const category of catalog) {
@@ -58,7 +56,11 @@ const loadBrandRecord = menuScopedCache(
   const record: Record<string, string | null> = {};
   for (const { item, section, aisle } of entries) record[item.id] = brandOf(item, section, aisle);
   return record;
-  },
+}
+
+/** The same record for product pages, kept with the menu's cached copy. */
+const loadBrandRecord = menuScopedCache(
+  async () => brandRecordFrom(await loadSearchCatalog()),
   "jallundhar-brand-lookup-v1",
   ["store-visibility"]
 );

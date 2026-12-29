@@ -37,19 +37,21 @@ test("the sitemap is always answered from its last copy, never built while Googl
   assert.equal(rebuildsWhenTooOld("/sitemap.xml"), false);
 });
 
-test("the search lists keep both rules, and nothing else gets either", () => {
-  for (const path of ["/api/catalog", "/api/menu"]) {
+test("the search lists and the Shopping list (prices) get both rules, and nothing else gets either", () => {
+  for (const path of ["/api/catalog", "/api/menu", "/merchant-feed.xml"]) {
     assert.equal(answersFromLastCopy(path), true);
     assert.equal(rebuildsWhenTooOld(path), true);
   }
-  for (const path of ["/", "/sweets", "/api/order", "/api/product-links", "/x/sitemap.xml", "/sitemap.xml/x", "/robots.txt"]) {
+  for (const path of ["/", "/sweets", "/api/order", "/api/product-links", "/x/sitemap.xml", "/sitemap.xml/x", "/merchant-feedxml", "/x/merchant-feed.xml", "/robots.txt"]) {
     assert.equal(answersFromLastCopy(path), false, path);
     assert.equal(rebuildsWhenTooOld(path), false, path);
   }
 });
 
-test("the sitemap reads the menu once", () => {
-  const source = readFileSync(new URL("../app/sitemap.ts", import.meta.url), "utf8");
-  assert.equal(source.match(/loadListingRows\(\)/g)?.length, 1);
-  assert.doesNotMatch(source, /loadSearchCatalog|loadSlugIndex|loadEmptySectionSlugs|loadMenu\(|loadAllMenuItems/);
+test("the sitemap and the Shopping list read the menu once", () => {
+  for (const file of ["../app/sitemap.ts", "../app/merchant-feed.xml/route.ts"]) {
+    const source = readFileSync(new URL(file, import.meta.url), "utf8");
+    assert.equal(source.match(/loadListingRows\(\)/g)?.length, 1, file);
+    assert.doesNotMatch(source, /loadSearchCatalog|loadSlugIndex|loadEmptySectionSlugs|loadBrandLookup|loadMenu\(|loadAllMenuItems/, file);
+  }
 });
