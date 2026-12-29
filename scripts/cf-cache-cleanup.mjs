@@ -1,6 +1,8 @@
 // Deletes page-cache copies left in R2 by earlier deploys. Each deploy writes its pages under
 // incremental-cache/<BUILD_ID>/ and nothing removes the old folders, so the bucket keeps growing.
-// Keeps the build the live site is running (read from https://www.jallundharmain.com/BUILD_ID).
+// Keeps the build the live site is running (read from https://www.jallundharmain.com/BUILD_ID) and the one
+// just built here (.open-next/assets/BUILD_ID). For a moment after a deploy the site can still answer with the
+// build before it; going by that alone, 4 of 9 deploys deleted the pages of the version that had just gone live.
 //
 //   node scripts/cf-cache-cleanup.mjs           list what would be deleted
 //   node scripts/cf-cache-cleanup.mjs --delete  delete it
@@ -20,7 +22,9 @@ const BUCKET = "jallundhar-next-cache";
 
 const live = (await (await fetch("https://www.jallundharmain.com/BUILD_ID", { cache: "no-store" })).text()).trim();
 if (!/^[\w-]{10,}$/.test(live)) throw new Error(`Could not read the live build ID (got "${live.slice(0, 40)}")`);
-console.log(`Live build: ${live}`);
+const builtFile = path.join(repo, ".open-next", "assets", "BUILD_ID");
+const built = fs.existsSync(builtFile) ? fs.readFileSync(builtFile, "utf8").trim() : "";
+console.log(`Live build: ${live}${built && built !== live ? `; also kept, just built here: ${built}` : ""}`);
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cache-cleaner-"));
 fs.copyFileSync(path.join(repo, "scripts/cf-cache-cleanup-worker.js"), path.join(dir, "worker.js"));
@@ -67,10 +71,11 @@ try {
   };
 
   const builds = await call("/builds");
-  const keep = `incremental-cache/${live}/`;
-  if (!builds.includes(keep)) throw new Error(`The live build's folder ${keep} is not in the bucket, so nothing was deleted`);
-  const old = builds.filter((b) => b !== keep);
-  console.log(`Build folders: ${builds.length}, keeping 1, old: ${old.length}`);
+  const keep = [...new Set([live, built].filter(Boolean))].map((id) => `incremental-cache/${id}/`);
+  // The live build's folder is always there; one that was built here but never deployed may not be.
+  if (!builds.includes(keep[0])) throw new Error(`The live build's folder ${keep[0]} is not in the bucket, so nothing was deleted`);
+  const old = builds.filter((b) => !keep.includes(b));
+  console.log(`Build folders: ${builds.length}, keeping ${builds.length - old.length}, old: ${old.length}`);
   for (const b of old) console.log(`  ${doDelete ? "deleting" : "would delete"} ${b}`);
 
   if (doDelete) {
