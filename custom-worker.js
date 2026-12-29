@@ -3,6 +3,7 @@ import openNext from "./.open-next/worker.js";
 import { isJunkPath } from "./lib/junkPath.ts";
 import { answersFromLastCopy, rebuildsWhenTooOld, staleSince, tooStaleToServe } from "./lib/staleCopy.ts";
 import { browserCacheControl } from "./lib/browserCache.ts";
+import { rebuildSlot } from "./lib/rebuildSlot.ts";
 
 export { DOQueueHandler } from "./.open-next/worker.js";
 
@@ -220,6 +221,9 @@ async function fromR2(env, url, rsc, allowStale = false, allowRoute = false) {
   return { response, stale, missing, since };
 }
 
+/** Every background build of this isolate goes through here, one after another (see lib/rebuildSlot.ts). */
+const oneAtATime = rebuildSlot();
+
 const LINKS_URL = "https://www.jallundharmain.com/api/product-links";
 
 /**
@@ -239,10 +243,9 @@ async function missingProduct(env, ctx, url) {
       if (!(await caches.default.match(guard))) {
         await caches.default.put(guard, new Response("1", { headers: { "cache-control": "public, max-age=60" } }));
         ctx.waitUntil(
-          openNext
-            .fetch(new Request(LINKS_URL), env, ctx)
-            .then((r) => r.arrayBuffer())
-            .catch(() => undefined)
+          oneAtATime(() => openNext.fetch(new Request(LINKS_URL), env, ctx).then((r) => r.arrayBuffer())).catch(
+            () => undefined
+          )
         );
       }
       return false;
@@ -409,11 +412,16 @@ async function handlePage(request, env, ctx, url) {
       // Build the fresh copy in the background (Next writes it to R2); this copy is kept briefly so
       // other visitors here don't each start a rebuild.
       ctx.waitUntil(
-        openNext
-          .fetch(new Request(url.toString(), { method: "GET" }), env, ctx)
-          .then((r) => {
+        oneAtATime(() =>
+          openNext.fetch(new Request(url.toString(), { method: "GET" }), env, ctx).then((r) => {
             if (!r.ok) console.error(`Background rebuild of ${url.pathname} answered ${r.status}`);
             return r.arrayBuffer();
+          })
+        )
+          .then((ran) => {
+            if (ran) return;
+            console.warn(`Background rebuild of ${url.pathname} got no turn; the next visit asks again`);
+            return cache.delete(key); // the old copy kept below, so that visit does ask
           })
           .catch((error) => console.error(`Background rebuild of ${url.pathname} failed`, error))
       );
