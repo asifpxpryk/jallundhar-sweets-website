@@ -6,7 +6,8 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Light only: stops phone browsers' forced dark mode from repainting the site (see viewport colorScheme). */
+/* Light only: stops Chrome's "Darken websites" from repainting the site, and overrides the "light dark"
+   tag that is there for Samsung Internet (see viewport colorScheme in layout.tsx). */
 :root {
   color-scheme: only light;
 }

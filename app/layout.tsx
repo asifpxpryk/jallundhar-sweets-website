@@ -59,9 +59,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#7a1f25",
-  // The design is light only. Without this, phone browsers with a dark mode (Chrome "Darken websites",
-  // Samsung Internet) repaint the cream/maroon colours themselves and the pages look muddy.
-  colorScheme: "only light",
+  // The design is light only; `color-scheme: only light` on <html> (below and in globals.css) is what
+  // keeps it so. This tag is for Samsung Internet alone: its forced dark mode takes no notice of
+  // "only light", and its adaptive mode leaves a page alone only when the tag says "light dark".
+  colorScheme: "light dark",
   width: "device-width",
   initialScale: 1,
 };
@@ -82,7 +83,12 @@ export default async function RootLayout({
     }))
   );
   return (
-    <html lang="en" className={`${poppins.variable} ${playfair.variable}`}>
+    <html
+      lang="en"
+      className={`${poppins.variable} ${playfair.variable}`}
+      // Inline, so a phone in dark mode never shows a dark page while the stylesheet is still loading.
+      style={{ colorScheme: "only light" }}
+    >
       <body className="font-display text-maroon-900 antialiased">
         <LocalBusinessJsonLd />
         <ProtectImages />
