@@ -9,6 +9,7 @@ import PlacementFields from "./PlacementFields";
 import SizeFields from "./SizeFields";
 import { withCompressedPhoto } from "@/lib/compressImage";
 import { defaultPlacementKey, parsePlacement } from "@/lib/itemPlacement";
+import PosLockNote, { POS_LOCK_HINT, POS_LOCKED_INPUT } from "@/components/PosLockNote";
 
 function recentlySaved(id: string) {
   if (typeof window === "undefined") return false;
@@ -81,7 +82,9 @@ export default function AdminItemForm({
           step="1"
           defaultValue={item.price}
           readOnly={posLocked}
-          className={`mt-1 w-full rounded-xl border border-gold-200 px-3 py-2 ${posLocked ? "bg-gold-50" : ""}`}
+          aria-readonly={posLocked}
+          title={posLocked ? POS_LOCK_HINT : undefined}
+          className={`mt-1 w-full rounded-xl border border-gold-200 px-3 py-2 ${posLocked ? POS_LOCKED_INPUT : ""}`}
         />
       </label>
       <PlacementFields defaultSection={placement.section} defaultAisle={placement.aisle} />
@@ -150,6 +153,11 @@ export default function AdminItemForm({
           </div>
         </div>
       </div>
+      {posLocked ? (
+        <div className="sm:col-span-3">
+          <PosLockNote />
+        </div>
+      ) : null}
       {error ? <p className="text-sm text-red-700 sm:col-span-3">{error}</p> : null}
     </form>
   );
